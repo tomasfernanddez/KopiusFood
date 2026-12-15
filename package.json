@@ -1,0 +1,10 @@
+{
+  "name": "kopius-food",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prototipo local de pedidos corporativos",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node acceptance.cjs"
+  }
+}

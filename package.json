@@ -2,9 +2,24 @@
   "name": "kopius-food",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Prototipo local de pedidos corporativos",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
-    "start": "node server.cjs",
-    "test": "node acceptance.cjs"
+    "dev": "vite --configLoader native",
+    "build": "vite build --configLoader native",
+    "start": "node --env-file-if-exists=.env backend/server.cjs",
+    "test": "npm run build && node acceptance.cjs",
+    "test:model": "node acceptance.cjs --model"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^6.4.1"
   }
 }

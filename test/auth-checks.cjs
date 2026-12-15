@@ -1,0 +1,146 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { openDatabase } = require('../backend/database.cjs');
+const { createMailer } = require('../backend/auth/mail.cjs');
+const { startFixture, EMAIL_ADMIN, PASSWORD_ADMIN, DELIVERY_DAY } = require('./support/server-fixture.cjs');
+const { hashPassword } = require('../backend/auth/passwords.cjs');
+const { seedAdmin } = require('../backend/auth/service.cjs');
+
+function client(url) {
+  let cookie = '';
+  return async (path, data, method = data === undefined ? 'GET' : 'POST', headers = {}) => {
+    const response = await fetch(url + '/api/' + path, {
+      method,
+      headers: { Cookie: cookie, ...(data === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+      body: data === undefined ? undefined : JSON.stringify(data)
+    });
+    const rawCookie = response.headers.get('set-cookie');
+    if (rawCookie) cookie = rawCookie.split(';')[0];
+    return { status: response.status, data: await response.json(), rawCookie };
+  };
+}
+
+function tokenFrom(message) {
+  const link = message.text.split('\n').at(-1);
+  return new URL(link).hash.split('=')[1];
+}
+
+async function authChecks() {
+  const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'kopius-auth-'));
+  const file = path.join(temp, 'accounts.sqlite');
+  const fixture = await startFixture({ file });
+  try {
+    const guest = client(fixture.url);
+    const admin = client(fixture.url);
+    const employee = client(fixture.url);
+    const email = 'juan@kopiustech.com';
+    const profile = { first: 'Juan', last: 'Pérez', email, password: 'a', role: 'admin' };
+    assert.equal((await employee('workspace')).status, 401);
+    for (const invalid of ['juan@gmail.com', 'juan@kopiustech.com.example', 'juan@sub.kopiustech.com', 'juan@otro@kopiustech.com']) {
+      assert.equal((await guest('auth/register', { ...profile, email: invalid })).status, 400);
+    }
+    assert.equal((await guest('auth/register', profile, 'POST', { Origin: 'https://otro.example' })).status, 403);
+    assert.equal((await guest('auth/register', { ...profile, email: ' JUAN@KOPIUSTECH.COM ' })).status, 202);
+    assert.equal((await employee('auth/login', profile)).status, 401);
+    const verifyToken = tokenFrom(fixture.mailbox[0]);
+    assert.equal(fixture.mailbox[0].to, email);
+    assert.equal((await guest('auth/verify', { token: verifyToken, password: 'otro' })).status, 400);
+    assert.equal((await guest('auth/verify', { token: verifyToken, password: 'a' })).status, 200);
+    assert.equal((await guest('auth/verify', { token: verifyToken, password: 'a' })).status, 400);
+    const duplicate = await guest('auth/register', { ...profile, email: 'JUAN@KOPIUSTECH.COM' });
+    assert.equal(duplicate.status, 409);
+    assert.match(duplicate.data.message, /Ya tenés una cuenta/);
+    const login = await employee('auth/login', profile);
+    assert.equal(login.data.account.role, 'employee');
+    assert.match(login.rawCookie, /HttpOnly; SameSite=Lax/);
+    assert.equal('password_hash' in login.data.account, false);
+    assert.equal((await employee('auth/session')).data.account.email, email);
+    assert.equal((await employee('workspace', { state: {} }, 'PUT')).status, 403);
+
+    await seedAdmin(fixture.db, { adminEmail: 'otro@kopiustech.com', adminPassword: 'irrelevante' });
+    assert.equal(fixture.db.prepare("SELECT count(*) AS total FROM accounts WHERE role = 'admin'").get().total, 1);
+    assert.equal((await admin('auth/login', { email: EMAIL_ADMIN, password: PASSWORD_ADMIN })).data.account.role, 'admin');
+    const adminView = { ...(await admin('workspace')).data, accountId: 'admin' };
+    assert.equal((await employee('workspace/my-order', { accountId: 'admin', day: DELIVERY_DAY, dish: 'd1' })).status, 409);
+    const accountId = login.data.account.id;
+    const selection = { day: DELIVERY_DAY, dish: 'milanesa-pollo', user: 'admin', accountId };
+    assert.equal((await employee('workspace/my-order', { ...selection, options: { preparation: 'napolitana' } })).status, 400);
+    assert.equal((await employee('workspace/order', selection)).status, 403);
+    const options = { preparation: 'napolitana', side: 'pure-calabaza' };
+    const order = await employee('workspace/my-order', { ...selection, options, dishName: 'Nombre enviado por el cliente' });
+    assert.equal(order.status, 200);
+    assert.equal(order.data.state.orders[0].user, accountId);
+    assert.deepEqual(order.data.state.orders[0].options, options);
+    assert.equal(order.data.state.orders[0].dishName, 'Milanesa de pollo a la napolitana con puré de calabaza');
+    const adminEdit = { day: DELIVERY_DAY, dish: 'milanesa-pollo', user: accountId, accountId: 'admin', options: { ...options, side: 'papas-horno' } };
+    assert.equal((await admin('workspace/order', { ...adminEdit, options: {} })).status, 400);
+    assert.equal((await admin('workspace/order', { ...adminEdit, createOnly: true })).status, 409);
+    assert.equal((await admin('workspace/order', adminEdit)).status, 200);
+    assert.deepEqual((await employee('workspace')).data.state.orders[0].options, adminEdit.options);
+    assert.equal('catering' in order.data.state, false);
+    assert.equal(order.data.state.users.length, 1);
+    assert.equal((await admin('workspace', adminView, 'PUT')).status, 409);
+    const current = { ...(await admin('workspace')).data, accountId: 'admin' };
+    assert.equal(current.state.orders.length, 1);
+    current.state.catering.provider = 'Proveedor de prueba';
+    assert.equal((await admin('workspace', current, 'PUT')).status, 200);
+    assert.equal((await admin('workspace')).data.state.catering.provider, 'Proveedor de prueba');
+
+    const adminNew = await admin('workspace/order', {
+      day: '2026-11-26', dish: 'tallarines', options: { sauce: 'parisienne' },
+      accountId: 'admin', user: accountId, createOnly: true
+    });
+    assert.equal(adminNew.status, 200);
+    assert.equal(adminNew.data.state.orders.find(order => order.day === '2026-11-26').dishName, 'Tallarines con salsa parisienne');
+
+    const unknown = await guest('auth/forgot', { email: 'desconocido@kopiustech.com' });
+    const known = await guest('auth/forgot', { email });
+    assert.deepEqual(known.data, unknown.data);
+    assert.equal(fixture.mailbox.length, 2);
+    const resetToken = tokenFrom(fixture.mailbox[1]);
+    const expired = await guest('auth/forgot', { email });
+    assert.equal(expired.status, 202);
+    const expiredToken = tokenFrom(fixture.mailbox[2]);
+    fixture.db.prepare('UPDATE email_tokens SET expires_at = 0 WHERE rowid = (SELECT max(rowid) FROM email_tokens)').run();
+    assert.equal((await guest('auth/reset', { token: expiredToken, password: 'b' })).status, 400);
+    assert.equal((await guest('auth/reset', { token: resetToken, password: 'b' })).status, 200);
+    assert.equal((await guest('auth/reset', { token: resetToken, password: 'c' })).status, 400);
+    assert.equal((await employee('auth/session')).data.account, null);
+    assert.equal((await employee('auth/login', profile)).status, 401);
+    assert.equal((await employee('auth/login', { ...profile, password: 'b' })).status, 200);
+    const storedHash = fixture.db.prepare('SELECT password_hash FROM accounts WHERE email = ?').get(email).password_hash;
+    assert.notEqual(storedHash, 'b');
+    assert.notEqual(storedHash, await hashPassword('b'));
+    assert.equal((await employee('auth/logout', {})).status, 200);
+    assert.equal((await employee('workspace')).status, 401);
+    console.log('✓ Registro corporativo, confirmación, recuperación, sesiones y permisos del servidor');
+    console.log('✓ Pedidos compartidos, filtros por usuario y conflictos de edición');
+  } finally {
+    await fixture.stop();
+  }
+
+  const reopened = openDatabase(file);
+  try {
+    const registered = reopened.prepare("SELECT role FROM accounts WHERE email = 'juan@kopiustech.com'").get();
+    assert.equal(registered.role, 'employee');
+    const state = JSON.parse(reopened.prepare('SELECT state FROM workspace WHERE id = 1').get().state);
+    assert.equal(state.orders.length, 2);
+    assert.equal(state.orders[0].options.side, 'papas-horno');
+    assert.equal(state.catering.provider, 'Proveedor de prueba');
+    assert.equal('users' in state, false);
+  } finally {
+    reopened.close();
+  }
+
+  const outbox = path.join(temp, 'outbox');
+  const sendMail = createMailer({ mode: 'outbox', outbox });
+  await sendMail({ to: 'juan@kopiustech.com', subject: 'Recuperación de prueba', text: 'Enlace de prueba' });
+  const [mailFile] = await fs.readdir(outbox);
+  const mail = JSON.parse(await fs.readFile(path.join(outbox, mailFile), 'utf8'));
+  assert.equal(mail.subject, 'Recuperación de prueba');
+  console.log('✓ SQLite conserva los datos al reabrir la base y la bandeja local guarda los correos');
+}
+
+module.exports = { authChecks, tokenFrom };

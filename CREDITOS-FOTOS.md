@@ -1,6 +1,6 @@
 # Fotos del menú
 
-Fotos ilustrativas de Wikimedia Commons. Se incluyen copias a menor resolución y las tarjetas pueden recortar su encuadre al mostrarlas.
+Las fotos de los selectores de categoría fueron aportadas para Kopius Food. Las referencias siguientes corresponden a las imágenes archivadas del prototipo original, de Wikimedia Commons.
 
 - `plato-1.jpg` · Horacio Cambeiro · [Ficha en Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Milanesa_a_caballo_con_papas_fritas_(plato_argentino).jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `plato-2.jpg` · Shixart1985 · [Ficha en Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Grilled_chicken_served_with_creamy_mashed_potatoes_and_fresh_vegetables_undefined.jpg) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)

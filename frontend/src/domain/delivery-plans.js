@@ -28,4 +28,20 @@ function listDeliveryDates(state, at = currentTime(state)) {
   const reopened = Object.keys(state.reopened).filter(day => day < today && getDeliveryPlan(state, day, at).status === 'Reabierta');
   return [...upcoming, ...reopened.sort()];
 }
-export { getDeliveryPlan, listDeliveryDates };
+function personalOrderBlock(state, plan, at) {
+  if (!plan.enabled) return 'La jornada no está habilitada.';
+  if (at >= plan.cutoff) return 'La hora límite ya pasó.';
+  const today = dateOf(at);
+  if (plan.status !== 'Reabierta' && (plan.day < today || plan.day > addDays(today, state.settings.advance))) {
+    return 'Ya no podés cambiar pedidos para esta fecha.';
+  }
+  return null;
+}
+
+function listPersonalOrderDates(state, user, at = currentTime(state), selected) {
+  const today = dateOf(at);
+  const last = addDays(today, state.settings.advance);
+  const relevant = [selected, ...Object.keys(state.exceptions), ...state.orders.filter(order => order.user === user).map(order => order.day)];
+  return [...new Set([...listDeliveryDates(state, at), ...relevant.filter(day => day && day >= today && day <= last)])].sort();
+}
+export { getDeliveryPlan, listDeliveryDates, listPersonalOrderDates, personalOrderBlock };

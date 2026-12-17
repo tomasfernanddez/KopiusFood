@@ -70,7 +70,7 @@ const categories = [
     { id: 'carne-horno', name: 'Carne al horno', recipe: 'conAcompanamiento' },
     { id: 'pechuga', name: 'Pechuga grillé', recipe: 'conAcompanamiento' }
   ]],
-  ['Caseros', 'tortilla.jpg', [
+  ['Tortillas y Pasteles', 'tortilla.jpg', [
     { id: 'tortilla', name: 'Tortilla de papas con ensalada' },
     { id: 'pastel', name: 'Pastel de papas' }
   ]],
@@ -106,12 +106,12 @@ const categories = [
   }))]
 ];
 
-const catalogVersion = 3;
+const catalogVersion = 4;
 const categoryOrder = categories.map(([category]) => category);
 const dishNames = new Intl.Collator('es-AR', { sensitivity: 'base' });
 
-function groupByCategory(dishes) {
-  const groups = new Map(categoryOrder.map(category => [category, []]));
+function groupByCategory(dishes, custom = []) {
+  const groups = new Map(categoryOrder.map(category => [categoryName(category, custom), []]));
   for (const dish of dishes) {
     if (!groups.has(dish.category)) groups.set(dish.category, []);
     groups.get(dish.category).push(dish);
@@ -121,10 +121,15 @@ function groupByCategory(dishes) {
     .map(([category, group]) => [category, group.sort((a, b) => dishNames.compare(a.name, b.name))]);
 }
 
+function categoryName(source, custom = []) {
+  return custom.find(item => item.source === source)?.name ?? source;
+}
+
 function categoryPhoto(category, custom = []) {
-  const photo = custom.find(item => item.name === category)?.photo;
+  const override = custom.find(item => item.name === category);
+  const photo = override?.photo;
   if (photo) return photo;
-  const entry = categories.find(([name]) => name === category);
+  const entry = categories.find(([name]) => name === (override?.source ?? category));
   return entry ? '/assets/' + entry[1] : undefined;
 }
 
@@ -166,6 +171,15 @@ function migrateLegacyMilanesa(state, dish) {
 function migrateCatalog(state) {
   const previousVersion = state.catalogVersion ?? 0;
   if (previousVersion >= catalogVersion) return false;
+  if (previousVersion < 3) migrateProviderCatalog(state, previousVersion);
+  for (const dish of state.dishes) {
+    if (dish.category === 'Caseros') dish.category = 'Tortillas y Pasteles';
+  }
+  state.catalogVersion = catalogVersion;
+  return true;
+}
+
+function migrateProviderCatalog(state, previousVersion) {
   const byId = new Map(state.dishes.map(dish => [dish.id, dish]));
   for (const definition of catalogDefinitions()) {
     const existing = byId.get(definition.id);
@@ -187,8 +201,6 @@ function migrateCatalog(state) {
     archive(old);
   }
 
-  state.catalogVersion = catalogVersion;
-  return true;
 }
 
-export { catalogVersion, categoryOrder, groupByCategory, categoryPhoto, createCatalog, migrateCatalog, optionsForDish };
+export { catalogVersion, categoryName, categoryOrder, groupByCategory, categoryPhoto, createCatalog, migrateCatalog, optionsForDish };

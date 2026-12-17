@@ -136,6 +136,35 @@ async function authChecks() {
     assert.equal(adminNew.status, 200);
     assert.equal(adminNew.data.state.orders.find(order => order.day === '2026-11-26').dishName, 'Tallarines con salsa parisienne');
 
+    const own = { day: DELIVERY_DAY, dish: 'pastel', accountId: 'admin' };
+    for (const [actor, payload] of [[admin, own], [employee, { ...own, accountId }]]) {
+      assert.equal((await actor('workspace/my-order', payload)).status, 200);
+      assert.equal((await actor('workspace/my-order', { ...payload, details: 'Antes del cierre' })).status, 200);
+      assert.equal((await actor('workspace/my-order', { ...payload, cancel: true })).status, 200);
+      assert.equal((await actor('workspace/my-order', payload)).status, 200);
+    }
+    for (const time of ['13:00', '13:01']) {
+      const at = Date.parse('2026-11-23T' + time + ':00-03:00');
+      assert.equal((await fetch(fixture.url + '/__test__/time?at=' + at, { method: 'POST' })).status, 204);
+      for (const [actor, payload] of [[admin, own], [employee, { ...own, accountId }]]) {
+        for (const action of [{ details: 'Revisión abierta antes del cierre' }, { cancel: true }]) {
+          const rejected = await actor('workspace/my-order', { ...payload, ...action });
+          assert.equal(rejected.status, 400);
+          assert.match(rejected.data.message, /hora límite/);
+        }
+      }
+    }
+    for (const user of ['admin', accountId]) {
+      const payload = { ...own, user };
+      assert.equal((await admin('workspace/order', { ...payload, cancel: true })).status, 200);
+      const closed = await (user === 'admin' ? admin : employee)('workspace/my-order', { ...own, accountId: user });
+      assert.equal(closed.status, 400);
+      assert.equal((await admin('workspace/order', { ...payload, createOnly: true, details: 'Alta administrativa' })).status, 200);
+      const modified = await admin('workspace/order', { ...payload, details: 'Cambio administrativo' });
+      assert.equal(modified.status, 200);
+      assert.ok(modified.data.state.notices.some(notice => notice.message.includes('requiere reenvío')));
+    }
+
     const unknown = await guest('auth/forgot', { email: 'desconocido@kopiustech.com' });
     const known = await guest('auth/forgot', { email });
     assert.deepEqual(known.data, unknown.data);
@@ -167,8 +196,8 @@ async function authChecks() {
     const registered = reopened.prepare("SELECT role FROM accounts WHERE email = 'juan@kopiustech.com'").get();
     assert.equal(registered.role, 'employee');
     const state = JSON.parse(reopened.prepare('SELECT state FROM workspace WHERE id = 1').get().state);
-    assert.equal(state.orders.length, 2);
-    assert.equal(state.orders[0].options.side, 'papas-horno');
+    assert.equal(state.orders.length, 3);
+    assert.equal(state.orders[0].details, 'Cambio administrativo');
     assert.equal(state.catering.provider, 'Proveedor de prueba');
     assert.equal(state.menuCategories[0].name, 'Especiales del equipo');
     assert.match(state.menuCategories[0].photo, /^data:image\/jpeg;base64,/);

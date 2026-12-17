@@ -13,7 +13,7 @@ function Menu({
   at
 }) {
   const today = dateOf(at);
-  const groups = groupByCategory(state.dishes.filter(dish => !dish.archived));
+  const groups = groupByCategory(state.dishes.filter(dish => !dish.archived), state.menuCategories);
   const categories = menuCategoryNames(state);
   const selected = categories.includes(ui.menuCategory) ? ui.menuCategory : '';
   const visibleGroups = selected ? groups.filter(([category]) => category === selected) : groups;
@@ -23,6 +23,7 @@ function Menu({
         <ActionButton action="category-form">Crear categoría</ActionButton>
       </div>} />
       <CategoryPicker categories={categories} selected={selected} custom={state.menuCategories} />
+      {selected && <ActionButton action="edit-category" data-category={selected}>Editar categoría</ActionButton>}
       {!visibleGroups.length && <EmptyState title="Sin platos en esta categoría" message="Podés asignarla al crear o editar un plato." />}
       <div className="dish-categories">
         {visibleGroups.map(([category, dishes]) => (

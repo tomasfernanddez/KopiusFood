@@ -53,7 +53,7 @@ function modelChecks() {
   assert.throws(() => changeOrder(s, 'u0', {
     day,
     cancel: true
-  }, cutoff), /Ya no/);
+  }, cutoff), /hora límite/);
   assert.equal(processDeadlines(s, cutoff), true);
   assert.equal(s.sends.filter(e => e.day === day).length, 1);
   assert.throws(() => reopenDelivery(s, 'admin', day, day, '11:15', cutoff), /anteriores/);
@@ -64,7 +64,7 @@ function modelChecks() {
     day,
     user: 'u0',
     cancel: true
-  }, toTimestamp(prior, '13:16'));
+  }, toTimestamp(prior, '13:16'), { administrative: true });
   assert.equal(shipmentStatus(s, day), 'Desactualizado');
   const updated = sendShipment(s, day, 'admin', 'Manual', toTimestamp(prior, '13:16'));
   assert.equal(updated.status, 'Reenviado (simulado)');
@@ -102,7 +102,7 @@ function modelChecks() {
   assert.throws(() => changeOrder(early, 'u0', {
     day: thursday,
     dish: 'd0'
-  }, toTimestamp(thursday, '09:00')), /Ya no/);
+  }, toTimestamp(thursday, '09:00')), /hora límite/);
   delete s.deadlineVersion;
   s.settings.cutoff = '11:00';
   s.reopened[day] = toTimestamp(day, '15:00');

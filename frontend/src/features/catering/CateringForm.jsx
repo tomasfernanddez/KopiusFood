@@ -30,7 +30,7 @@ function CateringForm({
               <input type="checkbox" name="auto" defaultChecked={catering.auto} />
               {" Envío automático simulado al cierre"}
             </label>
-            <button className="btn primary">Guardar catering</button>
+            <button className="btn primary">Guardar configuración</button>
           </form>
         </details>;
 }

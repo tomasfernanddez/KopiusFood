@@ -5,20 +5,22 @@ import {
   CATEGORY_PHOTO_MAX_BYTES, CATEGORY_PHOTO_MAX_DIMENSION, CATEGORY_PHOTO_TYPES, CATEGORY_PHOTO_ERROR
 } from '../../domain/menu-configuration.js';
 
-export function CategoryForm() {
+export function CategoryForm({ name, currentPhoto } = {}) {
   const setCanSubmit = useContext(DialogSubmitContext);
   const transfer = useRef(0);
   const [preview, setPreview] = useState(null);
   const [photo, setPhoto] = useState('');
   const [error, setError] = useState('');
+  const [replacement, setReplacement] = useState(false);
 
   useLayoutEffect(() => {
-    setCanSubmit(Boolean(photo));
-  }, [photo, setCanSubmit]);
+    setCanSubmit(Boolean(photo || name && !replacement));
+  }, [name, photo, replacement, setCanSubmit]);
 
   function readFile(event) {
     const id = ++transfer.current;
     const file = event.target.files[0];
+    setReplacement(Boolean(file));
     setPhoto('');
     setPreview(null);
     setError('');
@@ -45,13 +47,14 @@ export function CategoryForm() {
   }
 
   return <>
-    <TextField label="Nombre de la categoría" name="name" maxLength={80} />
+    <TextField label="Nombre de la categoría" name="name" value={name} maxLength={80} />
     <label className="field">
       Foto
-      <input type="file" name="image" accept={CATEGORY_PHOTO_TYPES.join(',')} onChange={readFile} required />
+      <input type="file" name="image" accept={CATEGORY_PHOTO_TYPES.join(',')} onChange={readFile} required={!name} />
       <small>JPG o PNG, hasta 1 MB y 4096 × 4096 píxeles.</small>
     </label>
     <input type="hidden" name="photo" value={photo} />
+    {!replacement && currentPhoto && <img className="category-preview" src={currentPhoto} alt="Foto actual de la categoría" />}
     {preview && <img key={preview.id} className="category-preview" src={preview.source}
       alt="Vista previa de la foto de la categoría" onError={rejectPreview} onLoad={event => {
         if (preview.id !== transfer.current) return;

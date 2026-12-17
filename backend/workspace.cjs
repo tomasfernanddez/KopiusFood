@@ -1,7 +1,6 @@
 const { validateMenuConfiguration } = require('./menu-configuration.cjs');
 const { migrateCatalog } = require('../frontend/src/domain/catalog.js');
 const { findOrder } = require('../frontend/src/domain/order-queries.js');
-const { currentTime } = require('../frontend/src/domain/dates.js');
 const { processDeadlines } = require('../frontend/src/domain/deadlines.js');
 const { createInitialState } = require('../frontend/src/domain/demo-state.js');
 const { changeOrder } = require('../frontend/src/domain/orders.js');
@@ -9,7 +8,7 @@ const { publicAccount } = require('./auth/service.cjs');
 const { HttpError, json, readJson } = require('./http.cjs');
 const { transaction } = require('./database.cjs');
 
-function createWorkspace(db, { initialState } = {}) {
+function createWorkspace(db, { initialState, now = Date.now } = {}) {
   const draft = initialState || createInitialState();
   db.prepare('INSERT OR IGNORE INTO workspace VALUES (1, 0, ?)').run(JSON.stringify(stripIdentity(draft)));
 
@@ -29,15 +28,21 @@ function createWorkspace(db, { initialState } = {}) {
 
   transaction(db, () => {
     const current = read();
-    if (migrateCatalog(current.state)) persist(current.state, current.version + 1);
+    const migrated = migrateCatalog(current.state);
+    const hasLegacyClock = Object.hasOwn(current.state, 'clock');
+    if (hasLegacyClock) {
+      if (current.state.clock != null) current.state.checked = now();
+      delete current.state.clock;
+    }
+    if (migrated || hasLegacyClock) persist(current.state, current.version + 1);
   });
 
-  function loadFor(account) {
+  function loadFor(account, at = now()) {
     const current = read();
     current.state.users = db.prepare('SELECT id, first, last, email, role FROM accounts').all().map(publicAccount);
     current.state.session = account.id;
     const previousCheck = current.state.checked;
-    const changed = processDeadlines(current.state);
+    const changed = processDeadlines(current.state, at);
     if (changed) current.version += 1;
     if (changed || current.state.checked - previousCheck >= 15000) persist(current.state, current.version);
     return current;
@@ -45,11 +50,11 @@ function createWorkspace(db, { initialState } = {}) {
 
   function present({ state, version }, account) {
     if (account.role === 'admin') return { state, version };
-    const { settings, exceptions, reopened, dishes, orders, notices, clock, checked, menuCategories = [] } = state;
+    const { settings, exceptions, reopened, dishes, orders, notices, checked, menuCategories = [] } = state;
     return {
       version,
       state: {
-        settings, exceptions, reopened, dishes, clock, checked, menuCategories,
+        settings, exceptions, reopened, dishes, checked, menuCategories,
         session: account.id,
         users: [account],
         orders: orders.filter(order => order.user === account.id),
@@ -71,8 +76,7 @@ function createWorkspace(db, { initialState } = {}) {
         !['dishes', 'orders', 'sends', 'notices'].every(key => Array.isArray(state[key])) ||
         !['settings', 'catering', 'exceptions', 'reopened', 'jobs'].every(key => requireRecord(state[key])) ||
         !Array.isArray(state.settings.week) || state.settings.week.length !== 7 ||
-        !Array.isArray(state.settings.reminders) || !Number.isFinite(state.checked) ||
-        (state.clock !== null && !Number.isFinite(state.clock))) {
+        !Array.isArray(state.settings.reminders) || !Number.isFinite(state.checked)) {
       throw new HttpError(400, 'La configuración de pedidos no es válida.');
     }
   }
@@ -97,7 +101,8 @@ function createWorkspace(db, { initialState } = {}) {
         state.catalogVersion = current.state.catalogVersion;
         state.users = current.state.users;
         state.session = account.id;
-        if (state.clock === current.state.clock) state.checked = Math.max(state.checked, current.state.checked);
+        delete state.clock;
+        state.checked = current.state.checked;
         persist(state, current.version + 1);
         return present({ state, version: current.version + 1 }, account);
       });
@@ -110,7 +115,8 @@ function createWorkspace(db, { initialState } = {}) {
       const adminOrder = pathname.endsWith('/order');
       if (adminOrder && account.role !== 'admin') throw new HttpError(403, 'Esta acción es para Administración.');
       const result = transaction(db, () => {
-        const current = loadFor(account);
+        const at = now();
+        const current = loadFor(account, at);
         const { state } = current;
         let changed = false;
         if (adminOrder || pathname.endsWith('/my-order')) {
@@ -127,7 +133,7 @@ function createWorkspace(db, { initialState } = {}) {
               user: adminOrder ? data.user : undefined,
               details: data.details,
               cancel: data.cancel === true
-            }, currentTime(state));
+            }, at, { administrative: adminOrder });
           } catch (error) {
             throw new HttpError(400, error.message);
           }

@@ -13,10 +13,10 @@ async function startFixture({ file = ':memory:' } = {}) {
   const db = openDatabase(file);
   await seedAdmin(db, { adminEmail: EMAIL_ADMIN, adminPassword: PASSWORD_ADMIN });
   const mailbox = [];
-  const initialState = createInitialState();
-  initialState.clock = toTimestamp('2026-11-23', '09:00');
-  initialState.checked = initialState.clock;
-  const workspace = createWorkspace(db, { initialState });
+  let at = toTimestamp('2026-11-23', '09:00');
+  const initialState = createInitialState(at);
+  initialState.checked = at;
+  const workspace = createWorkspace(db, { initialState, now: () => at });
 
   let auth;
   let url;
@@ -28,6 +28,16 @@ async function startFixture({ file = ':memory:' } = {}) {
     },
     workspace,
     allowedOrigins: () => [url]
+  });
+  const handle = server.listeners('request')[0];
+  server.off('request', handle);
+  server.on('request', (request, response) => {
+    const route = new URL(request.url, 'http://127.0.0.1');
+    if (request.method === 'POST' && route.pathname === '/__test__/time') {
+      at = Number(route.searchParams.get('at'));
+      return response.writeHead(204).end();
+    }
+    return handle(request, response);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   url = 'http://127.0.0.1:' + server.address().port;

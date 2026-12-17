@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { openDatabase } = require('../backend/database.cjs');
 const { createWorkspace } = require('../backend/workspace.cjs');
-const { createDemoState } = require('../frontend/src/domain/demo-state.js');
+const { createDemoState, createInitialState } = require('../frontend/src/domain/demo-state.js');
 const { catalogVersion, migrateCatalog } = require('../frontend/src/domain/catalog.js');
 const { toTimestamp } = require('../frontend/src/domain/dates.js');
 const { changeOrder } = require('../frontend/src/domain/orders.js');
@@ -41,7 +41,7 @@ function catalogMigrationChecks() {
   const original = structuredClone(state);
 
   assert.equal(migrateCatalog(state), true);
-  assert.equal(state.catalogVersion, 3);
+  assert.equal(state.catalogVersion, catalogVersion);
   const migratedById = new Map(state.dishes.map(dish => [dish.id, dish]));
   assert.equal(state.dishes.length, migratedById.size);
   assert.deepEqual(state.orders, original.orders);
@@ -83,6 +83,27 @@ function catalogMigrationChecks() {
   } finally {
     db.close();
   }
+  const v3 = createInitialState(at);
+  v3.catalogVersion = 3;
+  v3.clock = toTimestamp('2030-01-01', '08:00');
+  v3.checked = v3.clock;
+  const expected = v3.dishes.filter(dish => ['pastel', 'tortilla'].includes(dish.id));
+  expected.forEach(dish => { dish.category = 'Caseros'; });
+  expected[0].description = 'Descripción administrada';
+  const installed = openDatabase(':memory:');
+  try {
+    createWorkspace(installed, { initialState: v3, now: () => at });
+    const saved = JSON.parse(installed.prepare('SELECT state FROM workspace WHERE id = 1').get().state);
+    assert.equal(Object.hasOwn(saved, 'clock'), false);
+    assert.equal(saved.checked, at);
+    assert.equal(saved.settings.zone, v3.settings.zone);
+    for (const dish of expected) {
+      assert.deepEqual(saved.dishes.find(item => item.id === dish.id), { ...dish, category: 'Tortillas y Pasteles' });
+    }
+  } finally {
+    installed.close();
+  }
+  console.log('✓ La migración V3 renombra la categoría sin reiniciar platos y descarta el reloj persistido');
   console.log('✓ El catálogo V2 se actualiza una vez en SQLite y conserva referencias, historial y pedidos futuros');
 }
 

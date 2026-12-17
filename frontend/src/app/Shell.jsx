@@ -50,8 +50,6 @@ function Shell({
             <span>{navLabel(ui.page)}</span>
           </div>
           <div className="topbar-right">
-            {s.clock !== null ? <span className="mode">Reloj simulado</span> : null}
-            {admin ? <ActionButton action="clock" icon="clock" kind="quiet">Simular tiempo</ActionButton> : null}
             <ThemeToggle />
             <button className="icon-btn notice-button" data-action="nav" data-page="notices" title="Notificaciones" aria-label={"Notificaciones" + (unread ? ', ' + unread + ' sin leer' : '')}>
               <Icon name="bell" />

@@ -22,6 +22,15 @@ async function verifyAdministration(tools, account) {
   await tools.click('.category-picker [data-category=Salteados]');
   await tools.waitFor(() => document.querySelectorAll('.admin-dishes .dish-card').length === 3);
   if (document.querySelector('.admin-dishes .dish-card img')) throw new Error('El menú administrador muestra fotos por plato.');
+  await tools.click('.category-picker [data-category="Tortillas y Pasteles"]');
+  await tools.text('.admin-dishes', 'Pastel de papas');
+  await tools.text('.admin-dishes', 'Tortilla de papas con ensalada');
+  await tools.nav('settings');
+  if (/Reloj de demostración|Reloj simulado|Simular tiempo/.test(document.body.innerText)) throw new Error('El reloj de demostración sigue visible.');
+  await tools.nav('calendar');
+  await tools.click('[data-action=exception]');
+  await tools.text('#dialog', 'Pedido de la Jornada');
+  await tools.click('#dialog [data-action=dismiss]');
   await tools.nav('dashboard');
 }
 

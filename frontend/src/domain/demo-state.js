@@ -22,7 +22,6 @@ function createInitialState(at = Date.now()) {
   const today = dateOf(at);
   const s = {
     deadlineVersion: 2,
-    clock: null,
     checked: Math.min(at, toTimestamp(addDays(today, -1), '08:00')),
     session: null,
     settings: {

@@ -1,5 +1,5 @@
 import { currentTime, dateOf } from '../domain/dates.js';
-import { getDeliveryPlan, listDeliveryDates } from '../domain/delivery-plans.js';
+import { getDeliveryPlan, listDeliveryDates, listPersonalOrderDates, personalOrderBlock } from '../domain/delivery-plans.js';
 import { findOrder } from '../domain/order-queries.js';
 
 function createViewState(state) {
@@ -31,9 +31,10 @@ function createViewState(state) {
 
 function loadOrderDraft(state, ui, employee) {
   ui.editingOrder = false;
-  const available = listDeliveryDates(state);
+  const at = currentTime(state);
+  const available = listPersonalOrderDates(state, employee?.id, at, ui.myDay);
   if (!available.includes(ui.myDay)) {
-    ui.myDay = available.find(day => getDeliveryPlan(state, day).status !== 'Cerrada') || available[0] || dateOf(currentTime(state));
+    ui.myDay = available.find(day => !personalOrderBlock(state, getDeliveryPlan(state, day, at), at)) || available[0] || '';
   }
   const existing = employee && findOrder(state, ui.myDay, employee.id);
   ui.draft = existing?.status === 'Confirmado' ? {

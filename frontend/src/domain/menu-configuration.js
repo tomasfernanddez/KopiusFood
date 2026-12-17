@@ -1,4 +1,4 @@
-import { categoryOrder } from './catalog.js';
+import { categoryName, categoryOrder } from './catalog.js';
 import { fail } from './errors.js';
 
 export const CATEGORY_PHOTO_MAX_BYTES = 1024 * 1024;
@@ -20,10 +20,29 @@ export function validateCategoryName(value) {
 
 export function menuCategoryNames(state) {
   return [...new Set([
-    ...categoryOrder,
+    ...categoryOrder.map(source => categoryName(source, state.menuCategories)),
     ...(state.menuCategories ?? []).map(category => category.name),
     ...state.dishes.filter(dish => !dish.archived).map(dish => dish.category)
   ])];
+}
+
+export function saveCategory(state, previousName, input) {
+  const name = validateCategoryName(input.name);
+  const categories = state.menuCategories ?? [];
+  const names = menuCategoryNames(state);
+  if (previousName && !names.includes(previousName)) fail('La categoría ya no está disponible.');
+  if (names.some(existing => existing !== previousName && categoryKey(existing) === categoryKey(name))) {
+    fail('Ya existe una categoría con ese nombre.');
+  }
+  const previous = categories.find(category => category.name === previousName);
+  const source = previous?.source ?? (categoryOrder.includes(previousName) ? previousName : undefined);
+  const photo = input.photo || previous?.photo;
+  if (!previousName && !photo) fail('Elegí una foto válida para la categoría.');
+  const entry = { name, ...(photo && { photo }), ...(source && { source }) };
+  state.menuCategories = previous ? categories.map(category => category === previous ? entry : category) : [...categories, entry];
+  for (const dish of state.dishes) {
+    if (dish.category === previousName) dish.category = name;
+  }
 }
 
 export function validateOptionGroups(groups) {

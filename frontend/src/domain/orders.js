@@ -1,26 +1,27 @@
 import { resolveDishSelection } from './dish-selection.js';
 import { shipmentStatus } from './catering.js';
-import { addDays, currentTime, dateOf, formatDeliveryDate, isValidDate } from './dates.js';
-import { getDeliveryPlan } from './delivery-plans.js';
+import { currentTime, formatDeliveryDate, isValidDate } from './dates.js';
+import { getDeliveryPlan, personalOrderBlock } from './delivery-plans.js';
 import { activeAdminIds, employeeName, findEmployee, requireActor } from './employees.js';
 import { fail } from './errors.js';
 import { notify } from './notifications.js';
 import { findOrder } from './order-queries.js';
-function changeOrder(state, actorId, form, at = currentTime(state)) {
+function changeOrder(state, actorId, form, at = currentTime(state), { administrative = false } = {}) {
   const operator = requireActor(state, actorId);
   const {
     day,
     dish,
     cancel
   } = form;
+  if (administrative) requireActor(state, actorId, true);
   const id = form.user || operator.id;
   const target = findEmployee(state, id);
   if (!isValidDate(day) || !target || id !== operator.id && operator.role !== 'admin') fail('No tenés acceso a ese pedido.');
   const old = findOrder(state, day, id);
   const p = getDeliveryPlan(state, day, at);
-  if (!p.enabled && !cancel) fail('La jornada no está habilitada.');
-  const inWindow = day >= dateOf(at) && day <= addDays(dateOf(at), state.settings.advance);
-  if (operator.role !== 'admin' && p.status !== 'Reabierta' && (p.status !== 'Abierta' || !inWindow)) fail('Ya no podés cambiar pedidos para esta fecha.');
+  const blocked = administrative ? (!p.enabled && !cancel ? 'La jornada no está habilitada.' : null)
+    : personalOrderBlock(state, p, at);
+  if (blocked) fail(blocked);
   const wasConfirmed = old?.status === 'Confirmado';
   if (cancel) {
     if (!wasConfirmed) fail('No hay un pedido confirmado para cancelar.');

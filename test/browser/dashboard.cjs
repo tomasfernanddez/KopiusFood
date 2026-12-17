@@ -40,9 +40,9 @@ async function verifyDashboardStates(tools, admin, employee) {
   if (auto.checked) auto.click();
   await tools.submit('#catering-form', {});
   await tools.text('#toast', 'Guardamos la configuración del catering.');
-  await tools.click('.topbar [data-action=clock]');
-  await tools.submit('#modal-form', { day: '2026-11-25', time: '13:01' });
-  await tools.waitFor(() => !document.querySelector('#dialog').open);
+  await tools.setTestTime('2026-11-25', '13:01');
+  // Let the normal workspace poll reconcile the deadline before editing the schedule.
+  await tools.waitForWorkspaceRefresh();
   await tools.nav('dashboard');
   await tools.text('.dashboard-summary .primary', 'Revisar envío');
   if (document.querySelector('.dashboard-summary [data-action=remind]')) {
@@ -60,10 +60,13 @@ async function verifyDashboardStates(tools, admin, employee) {
     await tools.text('#dialog', 'Deshabilitar los días seleccionados');
     await tools.submit('#modal-form', {});
   }
-  await tools.text('#toast', 'Guardamos el calendario semanal.');
+  await tools.waitFor(() => document.querySelector('#toast').textContent.includes('Guardamos el calendario semanal.') ||
+    !document.querySelector('#modal-error')?.hidden && document.querySelector('#modal-error')?.textContent);
+  if (document.querySelector('#dialog').open) throw new Error(document.querySelector('#modal-error').textContent);
   await tools.click('[data-action=logout]');
   await tools.submit('#login-form', employee);
-  await tools.text('#main', 'Sin fechas de entrega habilitadas');
+  await tools.text('#main .callout', 'La jornada no está habilitada.');
+  await tools.text('.order-current', 'Pedido cancelado');
   if (document.querySelector('.dish-card, [data-action=review]')) throw new Error('Se muestra el menú sin fechas habilitadas.');
 }
 

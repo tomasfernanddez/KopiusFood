@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { catalogMigrationChecks } = require('./test/catalog-migration-checks.cjs');
+const { menuConfigurationChecks } = require('./test/menu-configuration-checks.cjs');
 const { catalogChecks } = require('./test/catalog-checks.cjs');
 const { modelChecks } = require('./test/model-checks.cjs');
 const { authChecks, tokenFrom } = require('./test/auth-checks.cjs');
@@ -15,12 +16,14 @@ const { register, verify, forgot, reset } = require('./test/browser/auth.cjs');
 const { verifyDashboard, verifyDashboardStates } = require('./test/browser/dashboard.cjs');
 const { verifyEmployee, verifyReloadedOrder, verifyDesktopOrder } = require('./test/browser/employee.cjs');
 const { verifyCatering } = require('./test/browser/catering.cjs');
+const { configureMenu, orderWithConfiguredMenu, changeConfiguredMenu, verifySavedSelection } = require('./test/browser/menu-configuration.cjs');
 const { verifyAdministration } = require('./test/browser/administration.cjs');
 
 async function run() {
   modelChecks();
   catalogMigrationChecks();
   catalogChecks();
+  menuConfigurationChecks();
   await authChecks();
   if (process.argv.includes('--model')) return;
   const executable = [
@@ -113,6 +116,17 @@ async function run() {
         throw new Error('La jornada cerrada muestra acciones de edición para un empleado.');
       }
     }, DELIVERY_DAY);
+    const adminLogin = { email: EMAIL_ADMIN, password: PASSWORD_ADMIN };
+    const employeeLogin = { email: employee.email, password: 'b' };
+    await evaluate(configureMenu, adminLogin);
+    await evaluate(orderWithConfiguredMenu, employeeLogin);
+    await cdp.send('Page.navigate', { url: fixture.url + '/?menu-config-reload=1#mine' });
+    await waitFor(async () => {
+      const result = await cdp.send('Runtime.evaluate', { expression: "location.search === '?menu-config-reload=1' && !!document.querySelector('[data-control=myDay]')", returnByValue: true });
+      return result.result.value;
+    });
+    await evaluate(changeConfiguredMenu, adminLogin);
+    await evaluate(verifySavedSelection, employeeLogin);
     await evaluate(verifyDashboardStates, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN }, { email: employee.email, password: 'b' });
 
     assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar en el navegador');

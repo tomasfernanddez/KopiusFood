@@ -1,3 +1,5 @@
+import { currentDishOptions } from '../domain/dish-selection.js';
+import { findOrder } from '../domain/order-queries.js';
 import { createDialogController } from './dialog-controller.jsx';
 import { createViewState, loadOrderDraft } from './view-state.js';
 import { createClockHandlers } from '../features/settings/clock-handlers.jsx';
@@ -25,7 +27,7 @@ const toastRoot = createRoot(document.getElementById('toast'));
 let authError = '';
 let authMessage = '';
 let loading = true;
-const adminActions = new Set(['clock', 'set-clock', 'order-form', 'cancel-order', 'pending', 'reopen', 'remind', 'dish-form', 'dish-toggle', 'dish-delete', 'month', 'calendar-day', 'exception', 'exception-remove', 'text-preview', 'copy', 'txt', 'xlsx', 'send', 'sent-preview', 'clear-send']);
+const adminActions = new Set(['clock', 'set-clock', 'order-form', 'cancel-order', 'pending', 'reopen', 'remind', 'category-form', 'dish-form', 'dish-toggle', 'dish-delete', 'month', 'calendar-day', 'exception', 'exception-remove', 'text-preview', 'copy', 'txt', 'xlsx', 'send', 'sent-preview', 'clear-send']);
 const adminForms = new Set(['schedule-form', 'catering-form', 'reminder-form']);
 const store = createStore(endSession);
 const { getState, refresh, clear, commit, changeMyOrder, changeEmployeeOrder, readMyNotices } = store;
@@ -259,8 +261,17 @@ function handleControlChange(event) {
   } else if (target.name === 'dish' && target.type === 'radio') {
     if (ui.draft.dish !== target.value) {
       ui.draft.dish = target.value;
-      ui.draft.options = {};
+      const previous = findOrder(getState(), ui.myDay, currentUser().id);
+      ui.draft.options = previous?.status === 'Confirmado' && previous.dish === target.value ? previous.options ?? {} : {};
+      ui.draft.useCurrentOptions = false;
     }
+  } else if (Object.hasOwn(target.dataset, 'orderOriginal')) {
+    const state = getState();
+    const previous = findOrder(state, ui.myDay, currentUser().id);
+    if (previous?.status !== 'Confirmado' || previous.dish !== ui.draft.dish) return;
+    const dish = state.dishes.find(item => item.id === previous.dish);
+    ui.draft.useCurrentOptions = !target.checked;
+    ui.draft.options = target.checked ? previous.options ?? {} : currentDishOptions(dish, previous.options ?? {});
   } else if (target.dataset.dishOption) {
     const key = target.dataset.dishOption;
     if (target.value) ui.draft.options = { ...ui.draft.options, [key]: target.value };

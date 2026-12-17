@@ -46,8 +46,8 @@ Comportamiento esperado:
 - Corré `npm test` e indicá qué probaste en la app y qué quedó pendiente.
 
 ## Tasks
-- [x] T1 · S1, S4 · Inline · Photo work unit
-- [ ] T2 · S2–S4 · Inline (shared menu forms and persistence) · Configurable dish options and photo categories · Risk: items 1 and 2 (stored catalog and role-gated uploads)
+- [x] T1 · S1, S4 · Inline · Commit `d870df4`
+- [x] T2 · S2–S4 · Inline (shared menu forms and persistence) · Commit `:/feat: configure the administration menu` · Risk: items 1 and 2 (stored catalog and role-gated uploads)
 
 ## Log
 ### L1 — Original request
@@ -102,3 +102,6 @@ The original recipe definitions and `dishName` snapshots can be retained. Option
 
 ### L3 — Tartas photo
 RED: `npm run test:model` found the old `/assets/empanadas.jpg` mapping. GREEN: `npm test` passed; the copied file matches the source hash and loads in both browser menus.
+
+### L4 — Menu configuration verification
+RED: the option probe read the built-in recipe instead of the configured groups, and the isolated API accepted a duplicate category (200 rather than 400). GREEN: the final `npm test` passed under Node 24.21.0 and Chromium. Browser coverage includes photo validation/preview, creation of a category and an active dish, image visibility across login and reload, and adding/editing/removing options with both order roles. API and domain tests cover exact unchanged SQLite state on rejected changes, admin-only writes, saved choices surviving edited options, stale review rejection, and selection text in TXT/XLSX and shipment preview. The independent reviewer found no structural blocker but its own isolated behavioral run stopped on fixture setup; the parent covered its listed data and permission invariants with the final API suite. No production deployment, physical second-device test, or live database changes. RDD remained off.

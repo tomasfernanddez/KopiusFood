@@ -13,7 +13,7 @@ const sauce = {
 };
 
 const milanesaBases = [['ternera', 'Ternera'], ['pollo', 'Pollo'], ['berenjena', 'Berenjena']];
-const preparation = { id: 'preparation', label: 'Preparación', choices: [['comun', 'Común'], ['napolitana', 'Napolitana']] };
+const preparation = { id: 'preparation', label: 'Preparación', choices: [['comun', 'Común'], ['napolitana', 'A la napolitana']] };
 const tartFillings = [
   ['jamon-queso', 'Jamón y queso'], ['espinaca-queso', 'Espinaca y queso'], ['zapallito', 'Zapallito'],
   ['choclo-queso', 'Choclo y queso'], ['tricolor', 'Tricolor'], ['calabaza', 'Calabaza'], ['atun', 'Atún']
@@ -121,7 +121,9 @@ function groupByCategory(dishes) {
     .map(([category, group]) => [category, group.sort((a, b) => dishNames.compare(a.name, b.name))]);
 }
 
-function categoryPhoto(category) {
+function categoryPhoto(category, custom = []) {
+  const photo = custom.find(item => item.name === category)?.photo;
+  if (photo) return photo;
   const entry = categories.find(([name]) => name === category);
   return entry ? '/assets/' + entry[1] : undefined;
 }
@@ -139,6 +141,7 @@ function createCatalog() {
 }
 
 function optionsForDish(dish) {
+  if (Array.isArray(dish?.optionGroups)) return dish.optionGroups;
   return dish && Object.hasOwn(recipes, dish.recipe) ? recipes[dish.recipe] : [];
 }
 
@@ -188,4 +191,4 @@ function migrateCatalog(state) {
   return true;
 }
 
-export { catalogVersion, groupByCategory, categoryPhoto, createCatalog, migrateCatalog, optionsForDish };
+export { catalogVersion, categoryOrder, groupByCategory, categoryPhoto, createCatalog, migrateCatalog, optionsForDish };

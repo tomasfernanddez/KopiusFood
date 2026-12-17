@@ -1,3 +1,4 @@
+const { validateMenuConfiguration } = require('./menu-configuration.cjs');
 const { migrateCatalog } = require('../frontend/src/domain/catalog.js');
 const { findOrder } = require('../frontend/src/domain/order-queries.js');
 const { currentTime } = require('../frontend/src/domain/dates.js');
@@ -44,11 +45,11 @@ function createWorkspace(db, { initialState } = {}) {
 
   function present({ state, version }, account) {
     if (account.role === 'admin') return { state, version };
-    const { settings, exceptions, reopened, dishes, orders, notices, clock, checked } = state;
+    const { settings, exceptions, reopened, dishes, orders, notices, clock, checked, menuCategories = [] } = state;
     return {
       version,
       state: {
-        settings, exceptions, reopened, dishes, clock, checked,
+        settings, exceptions, reopened, dishes, clock, checked, menuCategories,
         session: account.id,
         users: [account],
         orders: orders.filter(order => order.user === account.id),
@@ -87,6 +88,7 @@ function createWorkspace(db, { initialState } = {}) {
       const { state, version, accountId } = await readJson(request, 16 * 1024 * 1024);
       requireSameAccount(account, accountId);
       validateState(state);
+      validateMenuConfiguration(state);
       const result = transaction(db, () => {
         const current = loadFor(account);
         if (current.version !== version) {
@@ -120,6 +122,8 @@ function createWorkspace(db, { initialState } = {}) {
               day: data.day,
               dish: data.dish,
               options: data.options,
+              useCurrentOptions: data.useCurrentOptions === true,
+              expectedDishName: data.expectedDishName,
               user: adminOrder ? data.user : undefined,
               details: data.details,
               cancel: data.cancel === true

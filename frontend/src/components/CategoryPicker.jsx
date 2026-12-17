@@ -1,6 +1,6 @@
 import { categoryPhoto } from '../domain/catalog.js';
 
-export function CategoryPicker({ categories, selected }) {
+export function CategoryPicker({ categories, selected, custom }) {
   if (!categories.length) return null;
 
   return (
@@ -15,7 +15,7 @@ export function CategoryPicker({ categories, selected }) {
         Todas las categorías
       </button>
       {categories.map(category => {
-        const photo = categoryPhoto(category);
+        const photo = categoryPhoto(category, custom);
         return (
           <button
             type="button"

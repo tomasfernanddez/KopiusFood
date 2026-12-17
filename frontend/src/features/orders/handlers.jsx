@@ -52,14 +52,12 @@ function createOrderHandlers({
       finish(changed ? editing ? 'Guardamos los cambios de tu pedido.' : 'Tu pedido está confirmado.' : 'El pedido ya está actualizado.', true);
     }, editing ? 'Confirmar cambios' : 'Confirmar pedido');
   }
-  function cancelOrder(day, id) {
+  function cancelOrder(day, id, administrative = false) {
     const order = findOrder(getState(), day, id);
     if (!order || order.status !== 'Confirmado') fail('No hay un pedido confirmado para cancelar.');
     openDialog('¿Cancelar el pedido?', <p>{order.name}{" · "}{order.dishName}{" · "}{date(day)}</p>, async () => {
-      if (id === currentUser().id) await changeMyOrder({
-        day,
-        cancel: true
-      });else await changeEmployeeOrder({ day, user: id, cancel: true });
+      if (administrative) await changeEmployeeOrder({ day, user: id, cancel: true });
+      else await changeMyOrder({ day, cancel: true });
       finish('Cancelamos el pedido.', true);
     }, 'Cancelar pedido', true);
   }
@@ -117,7 +115,7 @@ function createOrderHandlers({
     actions: {
       review,
       'cancel-mine': () => cancelOrder(getUi().myDay, getState().session),
-      'cancel-order': b => cancelOrder(getUi().adminDay, b.dataset.id),
+      'cancel-order': b => cancelOrder(getUi().adminDay, b.dataset.id, true),
       pending: showPending,
       'order-form': b => orderForm(b.dataset.id)
     },

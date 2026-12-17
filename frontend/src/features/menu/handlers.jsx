@@ -1,8 +1,9 @@
 import { trimmedField } from '../../components/form-data.js';
 import { SelectField, TextAreaField, TextField } from '../../components/form-fields.jsx';
+import { categoryPhoto } from '../../domain/catalog.js';
 import { CategoryForm } from './CategoryForm.jsx';
 import { DishOptionEditor } from './DishOptionEditor.jsx';
-import { categoryKey, menuCategoryNames, validateCategoryName, validateOptionGroups } from '../../domain/menu-configuration.js';
+import { menuCategoryNames, saveCategory, validateOptionGroups } from '../../domain/menu-configuration.js';
 import { currentTime, dateOf } from '../../domain/dates.js';
 import { activeAdminIds, requireActor } from '../../domain/employees.js';
 import { fail } from '../../domain/errors.js';
@@ -41,17 +42,12 @@ function createMenuHandlers({
       finish('Guardamos el plato.');
     }, 'Guardar plato');
   }
-  function categoryForm() {
-    openDialog('Crear categoría', <CategoryForm />, async data => {
-      const name = validateCategoryName(data.name);
-      const photo = trimmedField(data, 'photo');
-      if (!photo) fail('Elegí una foto válida para la categoría.');
+  function categoryForm(previousName) {
+    const photo = previousName && categoryPhoto(previousName, getState().menuCategories);
+    openDialog(previousName ? 'Editar categoría' : 'Crear categoría', <CategoryForm name={previousName} currentPhoto={photo} />, async data => {
       await commit(state => {
         requireActor(state, state.session, true);
-        if (menuCategoryNames(state).some(existing => categoryKey(existing) === categoryKey(name))) {
-          fail('Ya existe una categoría con ese nombre.');
-        }
-        state.menuCategories = [...(state.menuCategories ?? []), { name, photo }];
+        saveCategory(state, previousName, data);
       });
       finish('Guardamos la categoría.');
     }, 'Guardar categoría');
@@ -74,7 +70,8 @@ function createMenuHandlers({
   }
   return {
     actions: {
-      'category-form': categoryForm,
+      'category-form': () => categoryForm(),
+      'edit-category': b => categoryForm(b.dataset.category),
       'dish-form': b => dishForm(b.dataset.id),
       'dish-toggle': b => toggleDish(b.dataset.id),
       'dish-delete': b => {

@@ -25,6 +25,37 @@ async function configureMenu(tools, admin) {
   await tools.get('#modal-form [data-add-group]');
   await tools.submit('#modal-form', { name: 'Especial de prueba', description: 'Plato activo', category: 'Especiales del equipo' });
   await tools.text('#toast', 'Guardamos el plato.');
+  await tools.click('.category-picker [data-category="Especiales del equipo"]');
+  const image = await tools.get('.category-picker [data-category="Especiales del equipo"] img');
+  const originalPhoto = image.src;
+  const editCategory = await tools.get('[data-action=edit-category]');
+  const title = editCategory.parentElement.querySelector('h3');
+  if (title?.textContent !== 'Especiales del equipo' ||
+      editCategory.getBoundingClientRect().left <= title.getBoundingClientRect().left ||
+      editCategory.getBoundingClientRect().top >= title.getBoundingClientRect().bottom) {
+    throw new Error('Editar categoría debe estar al lado del título de la categoría.');
+  }
+  await tools.click('[data-action=edit-category]');
+  await tools.submit('#modal-form', { name: 'Milanesas' });
+  await tools.text('#modal-error', 'Ya existe una categoría');
+  await tools.submit('#modal-form', { name: 'Especiales diarios' });
+  await tools.waitFor(() => document.querySelector('[data-category="Especiales diarios"] img')?.src === originalPhoto);
+  await tools.click('.category-picker [data-category="Especiales diarios"]');
+  await tools.click('[data-action=edit-category]');
+  const replacement = await tools.get('#modal-form input[type=file]');
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([await fetch('/assets/tortilla.jpg').then(res => res.blob())], 'replacement.jpg', { type: 'image/jpeg' }));
+  replacement.files = transfer.files;
+  replacement.dispatchEvent(new Event('change', { bubbles: true }));
+  await tools.waitFor(() => !document.querySelector('#modal-form .dialog-foot .primary').disabled);
+  await tools.submit('#modal-form', { name: 'Especiales renovados' });
+  await tools.waitFor(() => {
+    const image = document.querySelector('[data-category="Especiales renovados"] img');
+    return image?.naturalWidth && image.src !== originalPhoto;
+  });
+  await tools.click('.category-picker [data-category="Especiales renovados"]');
+  await tools.text('.admin-dishes', 'Especial de prueba');
+  await tools.click('.category-picker [data-category=""]');
   await tools.click('[data-action=dish-form][data-id=milanesa-ternera]');
   await tools.click('#modal-form .menu-option-editor > summary');
   const populate = async (selector, value) => {
@@ -53,8 +84,11 @@ async function orderWithConfiguredMenu(tools, employee) {
   const date = await tools.get('[data-control=myDay]');
   date.value = '2026-12-01';
   date.dispatchEvent(new Event('change', { bubbles: true }));
-  await tools.waitFor(() => document.querySelector('[data-category="Especiales del equipo"] img')?.naturalWidth > 0);
-  await tools.click('[data-category="Especiales del equipo"]');
+  await tools.click('[data-category="Tortillas y Pasteles"]');
+  await tools.text('.order-editor', 'Pastel de papas');
+  await tools.text('.order-editor', 'Tortilla de papas con ensalada');
+  await tools.waitFor(() => document.querySelector('[data-category="Especiales renovados"] img')?.naturalWidth > 0);
+  await tools.click('[data-category="Especiales renovados"]');
   await tools.text('.dish-card', 'Especial de prueba');
   await tools.click('.category-picker [data-category=Milanesas]');
   await tools.click('input[name=dish][value=milanesa-ternera]');
@@ -75,15 +109,15 @@ async function changeConfiguredMenu(tools, admin) {
   date.dispatchEvent(new Event('change', { bubbles: true }));
   await tools.text('.order-current', 'Acompañamiento: Puré de papas');
   await tools.click('[data-action=edit-mine]');
-  await tools.waitFor(() => document.querySelector('[data-category="Especiales del equipo"] img')?.naturalWidth > 0);
+  await tools.waitFor(() => document.querySelector('[data-category="Especiales renovados"] img')?.naturalWidth > 0);
   await tools.click('[data-action=logout]');
   await tools.submit('#login-form', admin);
   await tools.text('h1', 'Dashboard');
   await tools.nav('menu');
-  await tools.waitFor(() => document.querySelector('[data-category="Especiales del equipo"] img')?.naturalWidth > 0);
+  await tools.waitFor(() => document.querySelector('[data-category="Especiales renovados"] img')?.naturalWidth > 0);
   await tools.click('[data-action=dish-form][data-id=milanesa-ternera]');
   const categories = await tools.get('#modal-form [name=category]');
-  if (![...categories.options].some(option => option.value === 'Especiales del equipo')) throw new Error('La categoría guardada no aparece al editar.');
+  if (![...categories.options].some(option => option.value === 'Especiales renovados')) throw new Error('La categoría guardada no aparece al editar.');
   await tools.click('#modal-form .menu-option-editor > summary');
   const preparation = await tools.get('[data-menu-choice=napolitana]');
   if (preparation.value !== 'A la napolitana de la casa') throw new Error('La preparación no conservó su identificador.');

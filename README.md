@@ -31,9 +31,9 @@ Para entregar mensajes a los buzones, configurá **MAIL_MODE=resend**, **RESEND_
 
 ## Probar pedidos
 
-1. Ingresá como administrador y seleccioná una fecha de entrega habilitada. El plazo inicial vence a las **13:00 del día anterior**, hora de Buenos Aires. Para practicar, podés fijar el reloj en las **09:00** del día anterior.
-2. Registrá y confirmá una cuenta de empleado. En **Mi pedido**, elegí un plato y completá sus opciones obligatorias, si corresponde. Podés agregar una aclaración, revisar el nombre completo y confirmar. Al editar, se cargan las opciones guardadas. Administración usa los mismos selectores.
-3. Volvé al perfil administrador. En **Pedidos**, el pedido del empleado ya aparece incluso desde otro navegador. Podés revisar pendientes y gestionar pedidos. Avanzá el reloj para probar el cierre y el envío simulado.
+1. Ingresá como administrador y seleccioná una fecha de entrega habilitada. El plazo inicial vence a las **13:00 del día anterior**, hora de Buenos Aires. La aplicación usa la hora real.
+2. Registrá y confirmá una cuenta de empleado. En **Mi pedido**, elegí un plato y completá sus opciones obligatorias, si corresponde. Podés agregar una aclaración, revisar el nombre completo y confirmar. Al editar, se cargan las opciones guardadas. En **Mi pedido**, ambos roles pueden crear, editar y cancelar antes del cierre; luego solo pueden consultar.
+3. Volvé al perfil administrador. En **Pedidos**, el pedido del empleado ya aparece incluso desde otro navegador. Podés revisar pendientes y gestionar pedidos, incluido el propio, aunque haya pasado el cierre. En **Menú**, seleccioná una categoría y elegí **Editar categoría** para cambiar su nombre o foto sin perder sus platos.
 4. En **Catering**, revisá el texto y descargá el TXT o el XLSX. **Historial de envíos** conserva las versiones que se registraron.
 
 ## Datos

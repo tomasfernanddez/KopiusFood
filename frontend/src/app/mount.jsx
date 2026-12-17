@@ -2,7 +2,6 @@ import { currentDishOptions } from '../domain/dish-selection.js';
 import { findOrder } from '../domain/order-queries.js';
 import { createDialogController } from './dialog-controller.jsx';
 import { createViewState, loadOrderDraft } from './view-state.js';
-import { createClockHandlers } from '../features/settings/clock-handlers.jsx';
 import { App } from './App.jsx';
 import { pageNames, personalPages } from './navigation.js';
 import { createStore, removeLegacyPasswords } from './store.js';
@@ -10,7 +9,7 @@ import { api } from './api.js';
 import { readAuthRoute } from '../features/session/route.js';
 import { createTheme } from './theme.js';
 import { currentTime, isValidDate } from '../domain/dates.js';
-import { listDeliveryDates } from '../domain/delivery-plans.js';
+import { listPersonalOrderDates } from '../domain/delivery-plans.js';
 import { findEmployee, requireActor } from '../domain/employees.js';
 import { fail } from '../domain/errors.js';
 import { createCalendarHandlers } from '../features/calendar/handlers.jsx';
@@ -27,7 +26,7 @@ const toastRoot = createRoot(document.getElementById('toast'));
 let authError = '';
 let authMessage = '';
 let loading = true;
-const adminActions = new Set(['clock', 'set-clock', 'order-form', 'cancel-order', 'pending', 'reopen', 'remind', 'category-form', 'dish-form', 'dish-toggle', 'dish-delete', 'month', 'calendar-day', 'exception', 'exception-remove', 'text-preview', 'copy', 'txt', 'xlsx', 'send', 'sent-preview', 'clear-send']);
+const adminActions = new Set(['order-form', 'cancel-order', 'pending', 'reopen', 'remind', 'category-form', 'edit-category', 'dish-form', 'dish-toggle', 'dish-delete', 'month', 'calendar-day', 'exception', 'exception-remove', 'text-preview', 'copy', 'txt', 'xlsx', 'send', 'sent-preview', 'clear-send']);
 const adminForms = new Set(['schedule-form', 'catering-form', 'reminder-form']);
 const store = createStore(endSession);
 const { getState, refresh, clear, commit, changeMyOrder, changeEmployeeOrder, readMyNotices } = store;
@@ -84,8 +83,8 @@ function render() {
   if (actor?.active && !authRoute.token && !loading) {
     route();
     if (ui.page === 'mine') {
-      const available = listDeliveryDates(getState(), at);
-      if (available.length && !available.includes(ui.myDay)) loadDraft();
+      const available = listPersonalOrderDates(getState(), actor.id, at, ui.myDay);
+      if (!available.includes(ui.myDay) && (available.length || ui.myDay)) loadDraft();
     }
   }
   flushSync(() => root.render(<App state={getState()} ui={ui} actor={actor} at={at} {...{
@@ -114,7 +113,7 @@ function finish(message, reloadDraft = false) {
   if (message) notifyUser(message);
 }
 const values = form => Object.fromEntries(new FormData(form));
-const featureHandlers = [createOrderHandlers, createCalendarHandlers, createMenuHandlers, createCateringHandlers, createNoticeHandlers, createClockHandlers].map(createHandlers => createHandlers({
+const featureHandlers = [createOrderHandlers, createCalendarHandlers, createMenuHandlers, createCateringHandlers, createNoticeHandlers].map(createHandlers => createHandlers({
   getState,
   getUi,
   currentUser,
@@ -339,7 +338,7 @@ setInterval(async () => {
     const changed = await refresh();
     if (!currentUser()) return;
     if (currentUser().id !== previousUser) ui = createViewState(getState());
-    if (changed || app.querySelector('[data-countdown]')) render();
+    if (changed || ui.page === 'mine' || app.querySelector('[data-countdown]')) render();
   } catch (error) {
     if (error.status !== 401) notifyUser(error.message);
   }

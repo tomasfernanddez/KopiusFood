@@ -28,7 +28,7 @@ function setDeliveryException(state, id, day, value, approved = false, at = curr
       day,
       user: order.user,
       cancel: true
-    }, at));
+    }, at, { administrative: true }));
     notify(state, state.users.filter(employee => employee.active).map(employee => employee.id), 'Se canceló la jornada del ' + formatDeliveryDate(day) + '.', at);
   }
   reconcileDeadline(state, day, previous, at);

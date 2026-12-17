@@ -52,16 +52,22 @@ function validateMenuConfiguration(state) {
     if (!Array.isArray(state.menuCategories) || state.menuCategories.length > 40) {
       throw new Error('Podés crear hasta 40 categorías con foto.');
     }
-    const names = new Set(categoryOrder.map(categoryKey));
+    const sources = new Set();
+    for (const entry of state.menuCategories) {
+      if (entry?.source === undefined) continue;
+      if (!categoryOrder.includes(entry.source) || sources.has(entry.source)) throw new Error('La categoría original no es válida.');
+      sources.add(entry.source);
+    }
+    const names = new Set(categoryOrder.filter(name => !sources.has(name)).map(categoryKey));
     let total = 0;
     state.menuCategories = state.menuCategories.map(category => {
       const name = validateCategoryName(category?.name);
       const key = categoryKey(name);
       if (names.has(key)) throw new Error('Ya existe una categoría con ese nombre.');
       names.add(key);
-      total += photoSize(category.photo);
+      if (category.photo !== undefined || !category.source && !state.dishes.some(dish => dish.category === name)) total += photoSize(category.photo);
       if (total > 4 * CATEGORY_PHOTO_MAX_BYTES) throw new Error('Las fotos de las categorías superan los 4 MB en total.');
-      return { name, photo: category.photo };
+      return { name, ...(category.photo !== undefined && { photo: category.photo }), ...(category.source && { source: category.source }) };
     });
   } catch (error) {
     throw new HttpError(400, error.message);

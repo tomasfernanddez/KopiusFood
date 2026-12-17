@@ -13,7 +13,7 @@ function catalogChecks() {
   assert.equal(new Set(catalog.map(dish => dish.id)).size, 47);
   const sorted = new Map(groupByCategory(catalog));
   assert.deepEqual(Object.fromEntries([...sorted].map(([category, dishes]) => [category, dishes.length])), {
-    Salteados: 3, Pastas: 3, 'Carnes y pollo': 2, Milanesas: 3, Tartas: 7, Caseros: 2,
+    Salteados: 3, Pastas: 3, 'Carnes y pollo': 2, Milanesas: 3, Tartas: 7, 'Tortillas y Pasteles': 2,
     Empanadas: 2, Ensaladas: 9, Sándwiches: 11, Wraps: 5
   });
   assert.deepEqual(sorted.get('Salteados').map(dish => dish.name), [
@@ -21,7 +21,7 @@ function catalogChecks() {
     'Salteado de arroz con vegetales oriental y carne',
     'Salteado de arroz con vegetales oriental y pollo'
   ]);
-  assert.deepEqual(sorted.get('Caseros').map(dish => dish.name), ['Pastel de papas', 'Tortilla de papas con ensalada']);
+  assert.deepEqual(sorted.get('Tortillas y Pasteles').map(dish => dish.name), ['Pastel de papas', 'Tortilla de papas con ensalada']);
   assert.equal(find('pechuga').name, 'Pechuga grillé');
   assert.equal(find('ensalada-pasta').category, 'Ensaladas');
   assert.equal(categoryPhoto('Wraps'), '/assets/wraps.jpg');

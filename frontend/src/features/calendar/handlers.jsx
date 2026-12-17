@@ -60,7 +60,7 @@ function createCalendarHandlers({
     };
     if (remove) openDialog('¿Quitar la excepción?', <p>{"El "}{date(day)}{" volverá a usar la configuración semanal."}</p>, saveException, 'Quitar excepción');else openDialog('Configurar jornada · ' + date(day), <>
         <p>{"Entrega el "}{date(day)}. El plazo de carga tiene que terminar antes del día de entrega.</p>
-        <SelectField label="Servicio de catering" name="enabled" items={[['yes', 'Habilitado'], ['no', 'Deshabilitado']]} value={existing?.enabled === false ? 'no' : 'yes'} />
+        <SelectField label="Pedido de la Jornada" name="enabled" items={[['yes', 'Habilitado'], ['no', 'Deshabilitado']]} value={existing?.enabled === false ? 'no' : 'yes'} />
         <div className="form-grid">
           <TextField label="Fecha límite de carga" name="cutoffDay" value={existing?.cutoffDay || addDays(day, -1)} type="date" required={false} max={addDays(day, -1)} />
           <TextField label="Hora límite de carga" name="time" value={existing?.time} type="time" required={false} />

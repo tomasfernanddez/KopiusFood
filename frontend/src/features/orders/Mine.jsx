@@ -9,14 +9,14 @@ import { CategoryPicker } from '../../components/CategoryPicker.jsx';
 import { Icon } from '../../components/Icon.jsx';
 import { PageHeading } from '../../components/PageHeading.jsx';
 import { dateOf } from '../../domain/dates.js';
-import { getDeliveryPlan, listDeliveryDates } from '../../domain/delivery-plans.js';
+import { getDeliveryPlan, listPersonalOrderDates, personalOrderBlock } from '../../domain/delivery-plans.js';
 import { findOrder } from '../../domain/order-queries.js';
 import { useContext } from 'react';
 
 function Mine({ state, actor, ui, at }) {
   const onControlChange = useContext(ControlContext);
-  const available = listDeliveryDates(state, at);
   const day = ui.myDay;
+  const available = listPersonalOrderDates(state, actor.id, at, day);
   if (!available.length) return <>
     <PageHeading title="Mi pedido" />
     <EmptyState title="Sin fechas de entrega habilitadas" message="Volvé a consultar cuando se publique una nueva jornada." />
@@ -25,8 +25,8 @@ function Mine({ state, actor, ui, at }) {
   const delivery = getDeliveryPlan(state, day, at);
   const currentOrder = findOrder(state, day, actor.id);
   const confirmed = currentOrder?.status === 'Confirmado';
-  const closed = delivery.status === 'Cerrada';
-  const editable = delivery.enabled && (actor.role === 'admin' || !closed);
+  const blocked = personalOrderBlock(state, delivery, at);
+  const editable = !blocked;
   const editing = editable && confirmed && ui.editingOrder;
   const dishes = state.dishes.filter(dish => dish.active || confirmed && dish.id === currentOrder.dish);
   const categories = groupByCategory(dishes.filter(dish => dish.active)).map(([category]) => category);
@@ -42,9 +42,9 @@ function Mine({ state, actor, ui, at }) {
     <PageHeading title="Mi pedido" />
     <CurrentOrder day={day} today={dateOf(at)} delivery={delivery} onControlChange={onControlChange} available={available}
       state={state} at={at} currentOrder={currentOrder} editable={editable} editing={editing} />
-    {closed && <div className="callout">
+    {blocked && <div className="callout">
       <Icon name="alert" size={19} />
-      <span>La hora límite ya pasó.{editable ? ' Como administrador, todavía podés editar el pedido.' : ''}</span>
+      <span>{blocked}</span>
     </div>}
     {editable && (!confirmed || editing) && <div className="order-editor" key={day}>
       <div className="menu-head">

@@ -20,6 +20,7 @@ const { configureMenu, orderWithConfiguredMenu, changeConfiguredMenu, verifySave
 const { verifyAdministration } = require('./test/browser/administration.cjs');
 
 async function run() {
+  require('./test/personal-order-checks.cjs').personalOrderChecks();
   modelChecks();
   catalogMigrationChecks();
   catalogChecks();
@@ -61,6 +62,9 @@ async function run() {
     await cdp.attach();
     await cdp.send('Runtime.enable');
     await cdp.send('Page.enable');
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: "Date.now = () => Number(localStorage.getItem('test-time') ?? Date.parse('2026-11-23T09:00:00-03:00'));"
+    });
     await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1370, height: 900, deviceScaleFactor: 1, mobile: false });
 

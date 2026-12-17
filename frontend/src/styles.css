@@ -189,6 +189,31 @@ td small.future { color:#2951cf; font-weight:700; }
 .category-filter[aria-pressed="true"] { box-shadow:0 0 0 1px var(--brand-text); }
 .dish-categories { display:grid; gap:20px; }
 .dish-categories h3 { margin:0 0 10px; }
+.dish-grid.admin-dishes { grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr)); }
+.admin-dishes .dish-description {
+  height:14.5rem;
+  grid-template-rows:1.5rem 3.9rem minmax(0,1fr) 2.75rem;
+  gap:6px;
+}
+.admin-dishes .dish-category { flex-wrap:nowrap; }
+.admin-dishes .dish-category > :first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.admin-dishes .dish-category .badge { flex-shrink:0; }
+.admin-dishes .admin-dish-title {
+  margin:0;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+}
+.admin-dish-details { overflow:auto; overflow-wrap:anywhere; }
+.admin-dish-details > * + * { display:block; margin-top:4px; }
+.admin-dish-details:focus-visible { outline-offset:-2px; }
+.admin-dish-actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1.1fr); align-items:stretch; }
+.admin-dish-actions .btn { padding-inline:3px; white-space:normal; overflow-wrap:anywhere; }
+.category-heading { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+.category-heading h3 { min-width:0; margin:0; overflow-wrap:anywhere; }
+.category-heading .btn { flex-shrink:0; }
 .dish-options { display:grid; gap:8px; min-width:0; margin:0 12px 12px; padding:0; border:0; }
 .dish-choice,.option-picker,.option-choices button { scroll-margin-block:12px; }
 .option-picker { border:1px solid var(--input-border, var(--line)); border-radius:8px; background:var(--surface); }

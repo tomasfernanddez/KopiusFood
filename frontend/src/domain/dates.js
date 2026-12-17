@@ -12,5 +12,5 @@ const dayOfWeek = day => new Date(day + 'T12:00:00Z').getUTCDay();
 const isValidDate = day => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(Date.parse(day)) && addDays(day, 0) === day;
 const isValidTime = time => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 const formatDeliveryDate = day => day.split('-').reverse().join('/');
-const currentTime = state => state.clock ?? Date.now();
+const currentTime = () => Date.now();
 export { TIME_ZONE, formatLocalTime, dateOf, toTimestamp, addDays, dayOfWeek, isValidDate, isValidTime, formatDeliveryDate, currentTime };

@@ -1,7 +1,7 @@
 function browserTools() {
   async function waitFor(find) {
-    const end = Date.now() + 8000;
-    while (Date.now() < end) {
+    const end = performance.now() + 8000;
+    while (performance.now() < end) {
       const result = find();
       if (result) return result;
       await new Promise(resolve => setTimeout(resolve, 40));
@@ -43,7 +43,32 @@ function browserTools() {
     await click('.sidebar [data-page=' + page + ']');
   }
 
-  return { waitFor, get, click, fill, submit, text, nav };
+  async function setTestTime(day, time) {
+    const at = Date.parse(day + 'T' + time + ':00-03:00');
+    const response = await fetch('/__test__/time?at=' + at, { method: 'POST' });
+    if (!response.ok) throw new Error('No se pudo cambiar la hora de la prueba.');
+    localStorage.setItem('test-time', String(at));
+  }
+
+  async function waitForWorkspaceRefresh() {
+    const original = window.fetch;
+    let refreshed = false;
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (response.ok && new URL(args[0], location.href).pathname === '/api/workspace') {
+        await response.clone().json();
+        setTimeout(() => { refreshed = true; }, 0);
+      }
+      return response;
+    };
+    try {
+      await waitFor(() => refreshed);
+    } finally {
+      window.fetch = original;
+    }
+  }
+
+  return { waitFor, get, click, fill, submit, text, nav, setTestTime, waitForWorkspaceRefresh };
 }
 
 module.exports = { browserTools };

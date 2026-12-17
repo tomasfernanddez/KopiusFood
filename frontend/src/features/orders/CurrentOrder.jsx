@@ -5,7 +5,6 @@ import { ActionButton } from '../../components/ActionButton.jsx';
 import { getDeliveryPlan } from '../../domain/delivery-plans.js';
 
 function CurrentOrder({ day, today, delivery, onControlChange, available, state, at, currentOrder, editable, editing }) {
-  const confirmed = currentOrder?.status === 'Confirmado';
   return <section className="panel my-date">
     <label className="field compact">
       Fecha de entrega
@@ -14,7 +13,7 @@ function CurrentOrder({ day, today, delivery, onControlChange, available, state,
           value={optionDay}
           key={optionDay}
           children={(optionDay === today ? 'Hoy · ' : '') + cap(date(optionDay, longDay)) +
-            (getDeliveryPlan(state, optionDay, at).status === 'Cerrada' ? ' · cerrada' : '')}
+            ' · ' + getDeliveryPlan(state, optionDay, at).status.toLocaleLowerCase('es-AR')}
         />)}
       </select>
     </label>
@@ -22,11 +21,11 @@ function CurrentOrder({ day, today, delivery, onControlChange, available, state,
       <StatusBadge>{currentOrder?.status || 'Sin pedido'}</StatusBadge>
       <span>{cutoffLabel(delivery)}</span>
     </div>
-    {confirmed && !editing && <div className="order-current">
-      <h2>Pedido confirmado</h2>
+    {currentOrder && !editing && <div className="order-current">
+      <h2>Pedido {currentOrder.status.toLocaleLowerCase('es-AR')}</h2>
       <strong>{currentOrder.dishName}</strong>
       {currentOrder.details && <p>{currentOrder.details}</p>}
-      {editable && <div className="actions wrap">
+      {editable && currentOrder.status === 'Confirmado' && <div className="actions wrap">
         <ActionButton action="edit-mine" kind="primary">Modificar pedido</ActionButton>
         <ActionButton action="cancel-mine" kind="quiet danger-text">Cancelar pedido</ActionButton>
       </div>}

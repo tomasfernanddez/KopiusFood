@@ -2,7 +2,7 @@ import { ActionButton } from '../../components/ActionButton.jsx';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { AdminOrderFields } from './AdminOrderFields.jsx';
 import { resolveDishSelection } from '../../domain/dish-selection.js';
-import { cap, date, longDay } from '../../components/format-dates.js';
+import { cap, date, longDay, stamp } from '../../components/format-dates.js';
 import { getDeliveryPlan } from '../../domain/delivery-plans.js';
 import { employeeName, findEmployee } from '../../domain/employees.js';
 import { fail } from '../../domain/errors.js';
@@ -83,6 +83,16 @@ function createOrderHandlers({
     openDialog(existing ? 'Editar pedido' : 'Crear pedido', <>
       <p>Jornada del {date(day)} · {getDeliveryPlan(state, day).status}</p>
       <AdminOrderFields employee={employee} candidates={candidates} dishes={dishes} existing={existing} />
+      {previous && <>
+        <dl className="details-list">
+          <dt>Fecha y hora de carga</dt>
+          <dd>{stamp(previous.created)}</dd>
+          <dt>Última modificación</dt>
+          <dd>{stamp(previous.updated)}{previous.modified && <> · {previous.byName || employeeName(findEmployee(state, previous.by))}{previous.byRole === 'admin' && ' · Administración'}</>}</dd>
+          {!existing && previous.details && <><dt>Aclaración del pedido anterior</dt><dd>{previous.details}</dd></>}
+        </dl>
+        {existing && <ActionButton action="cancel-order" kind="quiet danger-text" data-id={id}>Cancelar pedido</ActionButton>}
+      </>}
     </>, async data => {
       const options = Object.fromEntries(Object.entries(data)
         .filter(([name]) => name.startsWith('option-'))

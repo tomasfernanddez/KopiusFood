@@ -11,4 +11,48 @@ async function verifyDashboard(tools) {
   distribution.querySelector('summary').click();
 }
 
-module.exports = { verifyDashboard };
+async function verifyDashboardStates(tools, admin, employee) {
+  await tools.click('[data-action=logout]');
+  await tools.submit('#login-form', admin);
+  await tools.text('h1', 'Dashboard');
+  const date = await tools.get('[data-control=adminDay]');
+  const setDate = value => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(date, value);
+    date.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  setDate('2026-11-26');
+  await tools.text('.dashboard-summary .primary', 'Ver personas sin pedido');
+  await tools.click('.dashboard-summary [data-action=pending]');
+  await tools.text('#dialog', 'Juan Pérez');
+  await tools.click('#dialog [data-action=dismiss]');
+  await tools.nav('catering');
+  await tools.click('.catering-config summary');
+  const auto = await tools.get('#catering-form [name=auto]');
+  if (auto.checked) auto.click();
+  await tools.submit('#catering-form', {});
+  await tools.text('#toast', 'Guardamos la configuración del catering.');
+  await tools.click('.topbar [data-action=clock]');
+  await tools.submit('#modal-form', { day: '2026-11-25', time: '13:01' });
+  await tools.waitFor(() => !document.querySelector('#dialog').open);
+  await tools.nav('dashboard');
+  await tools.text('.dashboard-summary .primary', 'Revisar envío');
+  await tools.click('.dashboard-summary .primary');
+  await tools.text('#dialog', 'Confirmar envío simulado');
+  await tools.click('#dialog [data-action=dismiss]');
+  await tools.nav('calendar');
+  const schedule = await tools.get('#schedule-form');
+  for (const checkbox of schedule.querySelectorAll('input[type=checkbox]:checked')) checkbox.click();
+  await tools.submit('#schedule-form', { advance: '1' });
+  await tools.waitFor(() => document.querySelector('#dialog').open || document.querySelector('#toast').textContent.includes('Guardamos el calendario semanal.'));
+  if (document.querySelector('#dialog').open) {
+    await tools.text('#dialog', 'Deshabilitar los días seleccionados');
+    await tools.submit('#modal-form', {});
+  }
+  await tools.text('#toast', 'Guardamos el calendario semanal.');
+  await tools.click('[data-action=logout]');
+  await tools.submit('#login-form', employee);
+  await tools.text('#main', 'Sin fechas de entrega habilitadas');
+  if (document.querySelector('.dish-card, [data-action=review]')) throw new Error('Se muestra el menú sin fechas habilitadas.');
+}
+
+module.exports = { verifyDashboard, verifyDashboardStates };

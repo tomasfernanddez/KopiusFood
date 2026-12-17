@@ -1,8 +1,8 @@
 function CateringForm({
   catering
 }) {
-  return <section className="panel config">
-          <h2>Proveedor y correo</h2>
+  return <details className="panel config catering-config">
+          <summary>Configuración</summary>
           <form id="catering-form">
             <label className="field">
               Proveedor
@@ -32,7 +32,7 @@ function CateringForm({
             </label>
             <button className="btn primary">Guardar catering</button>
           </form>
-        </section>;
+        </details>;
 }
 
 export { CateringForm };

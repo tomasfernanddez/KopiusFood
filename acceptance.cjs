@@ -11,7 +11,7 @@ const { startFixture, EMAIL_ADMIN, PASSWORD_ADMIN, DELIVERY_DAY } = require('./t
 const { connect, waitFor } = require('./test/support/chromium.cjs');
 const { browserTools } = require('./test/browser/fixture.cjs');
 const { register, verify, forgot, reset } = require('./test/browser/auth.cjs');
-const { verifyDashboard } = require('./test/browser/dashboard.cjs');
+const { verifyDashboard, verifyDashboardStates } = require('./test/browser/dashboard.cjs');
 const { verifyEmployee, verifyReloadedOrder, verifyDesktopOrder } = require('./test/browser/employee.cjs');
 const { verifyCatering } = require('./test/browser/catering.cjs');
 const { verifyAdministration } = require('./test/browser/administration.cjs');
@@ -87,7 +87,11 @@ async function run() {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await evaluate(verifyDashboard);
     }
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1370, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate(async tools => (await tools.get('.chart summary')).focus());
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', text: ' ', windowsVirtualKeyCode: 32 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+    await evaluate(async tools => { await tools.get('.chart[open]'); });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: false });
     await evaluate(verifyCatering);
     await evaluate(async tools => {
       await tools.click('[data-action=logout]');
@@ -97,6 +101,17 @@ async function run() {
     await waitFor(() => fixture.mailbox.length === 2);
     await cdp.send('Page.navigate', { url: fixture.url + '/#reset=' + tokenFrom(fixture.mailbox[1]) });
     await evaluate(reset, employee.email, 'b');
+    await evaluate(async (tools, day) => {
+      const field = await tools.get('[data-control=myDay]');
+      field.value = day;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      await tools.text('.order-current', 'Milanesa de pollo a la napolitana con puré de papas');
+      await tools.text('#main .callout', 'La hora límite ya pasó.');
+      if (document.querySelector('.dish-card, [data-action=edit-mine], [data-action=cancel-mine]')) {
+        throw new Error('La jornada cerrada muestra acciones de edición para un empleado.');
+      }
+    }, DELIVERY_DAY);
+    await evaluate(verifyDashboardStates, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN }, { email: employee.email, password: 'b' });
 
     assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar en el navegador');
     const xlsx = path.join(downloads, 'Pedidos_Kopius_' + DELIVERY_DAY + '.xlsx');

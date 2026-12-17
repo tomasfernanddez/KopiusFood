@@ -25,6 +25,7 @@ function catalogChecks() {
   assert.equal(find('pechuga').name, 'Pechuga grillé');
   assert.equal(find('ensalada-pasta').category, 'Ensaladas');
   assert.equal(categoryPhoto('Wraps'), '/assets/wraps.jpg');
+  assert.equal(categoryPhoto('Tartas'), '/assets/tartas.jpg');
   assert.ok(sorted.get('Tartas').every(dish => dish.description.includes('Individual') && dish.description.includes('ensalada')));
   assert.ok(sorted.get('Empanadas').every(dish => dish.name.includes('3 unidades')));
   assert.ok(sorted.get('Sándwiches').every(dish => !dish.name.includes('mayonesa') && dish.description.includes('sobrecito de mayonesa')));

@@ -25,6 +25,7 @@ async function verifyEmployee(tools, account) {
   await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 5);
   await tools.waitFor(() => document.querySelector('[data-category=Wraps] img[src="/assets/wraps.jpg"]')?.naturalWidth > 0);
   await tools.click('.category-picker [data-category="Tartas"]');
+  await tools.waitFor(() => document.querySelector('[data-category=Tartas] img[src="/assets/tartas.jpg"]')?.naturalWidth > 0);
   await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 7);
   await tools.click('input[name=dish][value=tarta-calabaza]');
   if (document.querySelector('.dish-card.picked .option-picker')) throw new Error('La tarta individual aún pide relleno.');

@@ -49,7 +49,7 @@ async function run() {
 
   try {
     assert.deepEqual(await fetch(fixture.url + '/api/health').then(response => response.json()), { status: 'ok' });
-    for (const name of ['milanesa', 'pastas', 'salteado', 'carnes', 'tortilla', 'empanadas', 'ensaladas', 'sanguches', 'wraps']) {
+    for (const name of ['milanesa', 'pastas', 'salteado', 'carnes', 'tortilla', 'empanadas', 'ensaladas', 'sanguches', 'wraps', 'tartas']) {
       const response = await fetch(fixture.url + '/assets/' + name + '.jpg');
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('content-type'), 'image/jpeg');

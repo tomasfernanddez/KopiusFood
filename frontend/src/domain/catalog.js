@@ -74,7 +74,7 @@ const categories = [
     { id: 'tortilla', name: 'Tortilla de papas con ensalada' },
     { id: 'pastel', name: 'Pastel de papas' }
   ]],
-  ['Tartas', 'empanadas.jpg', tartFillings.map(([id, filling]) => ({
+  ['Tartas', 'tartas.jpg', tartFillings.map(([id, filling]) => ({
     id: 'tarta-' + id,
     name: id === 'tricolor' ? 'Tarta tricolor' : 'Tarta de ' + filling.toLocaleLowerCase('es-AR'),
     description: 'Individual, con ensalada incluida.'

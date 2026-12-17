@@ -28,6 +28,13 @@ async function configureMenu(tools, admin) {
   await tools.click('.category-picker [data-category="Especiales del equipo"]');
   const image = await tools.get('.category-picker [data-category="Especiales del equipo"] img');
   const originalPhoto = image.src;
+  const editCategory = await tools.get('[data-action=edit-category]');
+  const title = editCategory.parentElement.querySelector('h3');
+  if (title?.textContent !== 'Especiales del equipo' ||
+      editCategory.getBoundingClientRect().left <= title.getBoundingClientRect().left ||
+      editCategory.getBoundingClientRect().top >= title.getBoundingClientRect().bottom) {
+    throw new Error('Editar categoría debe estar al lado del título de la categoría.');
+  }
   await tools.click('[data-action=edit-category]');
   await tools.submit('#modal-form', { name: 'Milanesas' });
   await tools.text('#modal-error', 'Ya existe una categoría');

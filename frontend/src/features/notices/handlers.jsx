@@ -21,10 +21,10 @@ function createNoticeHandlers({
         const total = employeesWithoutOrders(getState(), day).length;
         if (!['Abierta', 'Reabierta'].includes(getDeliveryPlan(getState(), day).status)) fail('Los recordatorios se envían para jornadas abiertas.');
         if (!total) {
-          notifyUser('No hay empleados pendientes para esta fecha.');
+          notifyUser('No hay personas sin pedido para esta fecha.');
           return;
         }
-        openDialog('¿Enviar un recordatorio?', <p>{"Se registrará una notificación interna simulada para "}{total}{" empleados pendientes del "}{date(day)}.</p>, async () => {
+        openDialog('¿Enviar un recordatorio?', <p>{"Se registrará una notificación interna simulada para "}{total}{" personas sin pedido del "}{date(day)}.</p>, async () => {
           const count = await commit(state => {
             if (!['Abierta', 'Reabierta'].includes(getDeliveryPlan(state, day).status)) fail('La jornada ya está cerrada.');
             return sendReminder(state, day, state.session);

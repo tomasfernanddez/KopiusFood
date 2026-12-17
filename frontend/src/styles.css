@@ -387,3 +387,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 .react-events { display: contents; }
+
+.dashboard-heading,.dashboard-summary,.order-note,.order-review-bar { padding:15px; }
+.dashboard-heading { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin-bottom:12px; }
+.delivery-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:.875rem; }
+.cutoff-urgent { background:var(--brand-wash); color:var(--brand-text); padding:4px 8px; border-radius:6px; font-weight:750; }
+.dashboard-summary { display:grid; gap:10px; margin-bottom:12px; }
+.chart summary,.order-note summary { cursor:pointer; font-weight:650; }
+.chart[open] summary,.order-note[open] summary { margin-bottom:12px; }
+.my-date .order-current { flex:1 0 100%; display:grid; gap:8px; }
+.order-current p { overflow-wrap:anywhere; white-space:pre-wrap; }
+.order-review-bar { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; margin-top:12px; }
+.order-review-bar .actions { margin-left:auto; }
+.order-note { margin-top:12px; }
+.order-note .field { margin-top:8px; }
+@media (max-width:760px) {
+  .order-editor { padding-bottom:145px; }
+  .order-review-bar { position:fixed; inset:auto 12px max(8px, env(safe-area-inset-bottom)); z-index:2; box-shadow:0 2px 13px #0003; }
+  .order-editor :is(.option-picker, .dish-card, summary, input) { scroll-margin-bottom:155px; }
+}

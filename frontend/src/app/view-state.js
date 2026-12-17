@@ -9,6 +9,7 @@ function createViewState(state) {
     page: '',
     adminDay,
     myDay: '',
+    editingOrder: false,
     calendarDay: today,
     month: today.slice(0, 7),
     mobile: false,
@@ -29,6 +30,7 @@ function createViewState(state) {
 }
 
 function loadOrderDraft(state, ui, employee) {
+  ui.editingOrder = false;
   const available = listDeliveryDates(state);
   if (!available.includes(ui.myDay)) {
     ui.myDay = available.find(day => getDeliveryPlan(state, day).status !== 'Cerrada') || available[0] || dateOf(currentTime(state));

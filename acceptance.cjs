@@ -12,7 +12,7 @@ const { connect, waitFor } = require('./test/support/chromium.cjs');
 const { browserTools } = require('./test/browser/fixture.cjs');
 const { register, verify, forgot, reset } = require('./test/browser/auth.cjs');
 const { verifyDashboard } = require('./test/browser/dashboard.cjs');
-const { verifyEmployee, verifyReloadedOrder } = require('./test/browser/employee.cjs');
+const { verifyEmployee, verifyReloadedOrder, verifyDesktopOrder } = require('./test/browser/employee.cjs');
 const { verifyCatering } = require('./test/browser/catering.cjs');
 const { verifyAdministration } = require('./test/browser/administration.cjs');
 
@@ -81,6 +81,7 @@ async function run() {
     });
     await evaluate(verifyReloadedOrder);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1370, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate(verifyDesktopOrder);
     await evaluate(verifyAdministration, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN });
     for (const width of [1300, 1024, 768, 390]) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });

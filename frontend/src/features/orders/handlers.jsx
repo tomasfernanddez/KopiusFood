@@ -63,12 +63,12 @@ function createOrderHandlers({
   function showPending() {
     const day = getUi().adminDay;
     const list = employeesWithoutOrders(getState(), day);
-    openDialog('Empleados pendientes · ' + date(day), list.length ? <ul className="pending-list">
+    openDialog('Personas sin pedido · ' + date(day), list.length ? <ul className="pending-list">
       {list.map(employee => <li key={employee.id}>
         <strong>{employeeName(employee)}</strong>
         {getDeliveryPlan(getState(), day).enabled ? <ActionButton action="order-form" kind="quiet" data-id={employee.id}>Crear pedido</ActionButton> : null}
       </li>)}
-    </ul> : <EmptyState title="Todos hicieron su pedido" message="No hay empleados activos pendientes." symbol="check" />);
+    </ul> : <EmptyState title="Todos hicieron su pedido" message="No hay personas sin pedido para esta fecha." symbol="check" />);
   }
   function orderForm(id) {
     const day = getUi().adminDay;

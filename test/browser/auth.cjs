@@ -23,7 +23,7 @@ async function reset(tools, email, password) {
   await tools.submit('#reset-form', { password });
   await tools.text('[role=status]', 'Contraseña actualizada');
   await tools.submit('#login-form', { email, password });
-  await tools.text('h1', 'Hola, Juan');
+  await tools.text('h1', 'Mi pedido');
 }
 
 module.exports = { register, verify, forgot, reset };

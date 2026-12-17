@@ -3,19 +3,16 @@ import { CateringForm } from './CateringForm.jsx';
 import { DateField } from '../../components/DateField.jsx';
 import { PageHeading } from '../../components/PageHeading.jsx';
 import { previewShipment } from '../../domain/catering.js';
-function Catering({
-  state,
-  actor,
-  ui
-}) {
-  const catering = state.catering;
-  const message = previewShipment(state, ui.adminDay);
+
+function Catering({ state, ui }) {
+  const day = ui.adminDay;
   return <>
-      <PageHeading title="Configuración del catering" subtitle="Prepará el listado y gestioná los envíos simulados." actions={<DateField value={ui.adminDay} id="adminDay" />} />
-      <div className="settings-grid">
-        <CateringForm catering={catering} />
-        <ShipmentPanel message={message} state={state} ui={ui} />
-      </div>
-    </>;
+    <PageHeading title="Catering" actions={<DateField value={day} id="adminDay" />} />
+    <div className="catering-layout">
+      <ShipmentPanel message={previewShipment(state, day)} state={state} day={day} />
+      <CateringForm catering={state.catering} />
+    </div>
+  </>;
 }
+
 export { Catering };

@@ -1,53 +1,58 @@
-import { groupByCategory } from '../../domain/catalog.js';
+import { groupByCategory, optionsForDish } from '../../domain/catalog.js';
 import { isDishSelectionComplete } from '../../domain/dish-selection.js';
-import { DeliveryBanner } from '../../components/DeliveryBanner.jsx';
-import { OrderDetails } from './OrderDetails.jsx';
+import { EmptyState } from '../../components/EmptyState.jsx';
+import { OrderDetails, ReviewOrder } from './OrderDetails.jsx';
 import { DishPicker } from './DishPicker.jsx';
 import { CurrentOrder } from './CurrentOrder.jsx';
 import { ControlContext } from '../../app/control-context.js';
 import { CategoryPicker } from '../../components/CategoryPicker.jsx';
-import { cap, date, longDay } from '../../components/format-dates.js';
 import { Icon } from '../../components/Icon.jsx';
 import { PageHeading } from '../../components/PageHeading.jsx';
 import { dateOf } from '../../domain/dates.js';
 import { getDeliveryPlan, listDeliveryDates } from '../../domain/delivery-plans.js';
 import { findOrder } from '../../domain/order-queries.js';
 import { useContext } from 'react';
-function Mine({
-  state,
-  actor,
-  ui,
-  at
-}) {
+
+function Mine({ state, actor, ui, at }) {
   const onControlChange = useContext(ControlContext);
   const available = listDeliveryDates(state, at);
   const day = ui.myDay;
-  const today = dateOf(at);
+  if (!available.length) return <>
+    <PageHeading title="Mi pedido" />
+    <EmptyState title="Sin fechas de entrega habilitadas" message="Volvé a consultar cuando se publique una nueva jornada." />
+  </>;
+
   const delivery = getDeliveryPlan(state, day, at);
   const currentOrder = findOrder(state, day, actor.id);
-  const editable = delivery.enabled && (actor.role === 'admin' || ['Abierta', 'Reabierta'].includes(delivery.status));
-  const dishes = state.dishes.filter(dish => dish.active || currentOrder?.status === 'Confirmado' && dish.id === currentOrder.dish);
+  const confirmed = currentOrder?.status === 'Confirmado';
+  const closed = delivery.status === 'Cerrada';
+  const editable = delivery.enabled && (actor.role === 'admin' || !closed);
+  const editing = editable && confirmed && ui.editingOrder;
+  const dishes = state.dishes.filter(dish => dish.active || confirmed && dish.id === currentOrder.dish);
   const categories = groupByCategory(dishes).map(([category]) => category);
   const category = categories.includes(ui.category) ? ui.category : '';
   const filtered = category ? dishes.filter(dish => dish.category === category) : dishes;
-  const complete = isDishSelectionComplete(dishes.find(dish => dish.id === ui.draft.dish), ui.draft.options);
+  const selected = dishes.find(dish => dish.id === ui.draft.dish);
+  const missing = selected ? optionsForDish(selected).filter(({ id, choices }) =>
+    !choices.some(([value]) => ui.draft.options[id] === value)).map(({ label }) => label) : [];
+
   return <>
-      <PageHeading title={'Hola, ' + actor.first} subtitle="Elegí tu almuerzo y consultá tus pedidos." />
-      <DeliveryBanner title="Mi pedido" label={'HOY · ' + cap(date(today, longDay))} delivery={delivery} day={day} at={at} personal />
-      <CurrentOrder day={day} onControlChange={onControlChange} available={available} state={state} at={at} currentOrder={currentOrder} />
-      {!editable ? <div className="callout">
-        <Icon name="alert" size={19} />
-        <span>{delivery.enabled ? 'La jornada cerró. Podés consultar tu pedido desde Mi historial.' : 'No hay servicio de catering para esta fecha.'}</span>
-      </div> : null}
+    <PageHeading title="Mi pedido" />
+    <CurrentOrder day={day} today={dateOf(at)} delivery={delivery} onControlChange={onControlChange} available={available}
+      state={state} at={at} currentOrder={currentOrder} editable={editable} editing={editing} />
+    {closed && <div className="callout">
+      <Icon name="alert" size={19} />
+      <span>La hora límite ya pasó.{editable ? ' Como administrador, todavía podés editar el pedido.' : ''}</span>
+    </div>}
+    {editable && (!confirmed || editing) && <div className="order-editor" key={day}>
       <div className="menu-head">
-        <div>
-          <h2>Menú disponible</h2>
-          <p>Seleccioná un plato para esta fecha.</p>
-        </div>
+        <h2 id="order-menu" tabIndex="-1">Menú disponible</h2>
       </div>
       <CategoryPicker categories={categories} selected={category} />
       <DishPicker dishes={filtered} draft={ui.draft} onControlChange={onControlChange} editable={editable} />
-      {editable ? <OrderDetails canReview={complete} draft={ui.draft} onControlChange={onControlChange} hasOrder={currentOrder?.status === 'Confirmado'} /> : null}
-    </>;
+      <OrderDetails draft={ui.draft} onControlChange={onControlChange} />
+      <ReviewOrder canReview={isDishSelectionComplete(selected, ui.draft.options)} missing={missing} selected={selected} editing={editing} />
+    </div>}
+  </>;
 }
 export { Mine };

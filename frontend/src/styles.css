@@ -387,3 +387,46 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 
 .react-events { display: contents; }
+
+.dashboard-heading,.dashboard-summary,.order-note,.order-review-bar { padding:15px; }
+.dashboard-heading { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; margin-bottom:12px; }
+.delivery-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:.875rem; }
+.cutoff-urgent { background:var(--brand-wash); color:var(--brand-text); padding:4px 8px; border-radius:6px; font-weight:750; }
+.dashboard-summary { display:grid; gap:10px; margin-bottom:12px; }
+.chart summary,.order-note summary { cursor:pointer; font-weight:650; }
+.chart[open] summary,.order-note[open] summary { margin-bottom:12px; }
+.my-date .order-current { flex:1 0 100%; display:grid; gap:8px; }
+.order-current p { overflow-wrap:anywhere; white-space:pre-wrap; }
+.order-review-bar { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; justify-content:space-between; margin-top:12px; }
+.order-review-bar .actions { margin-left:auto; }
+.order-note { margin-top:12px; }
+.order-note .field { margin-top:8px; }
+@media (max-width:760px) {
+  .order-editor { padding-bottom:145px; }
+  body:has(.order-editor) #toast { bottom:155px; }
+  .order-review-bar { position:fixed; inset:auto 12px max(8px, env(safe-area-inset-bottom)); z-index:2; box-shadow:0 2px 13px #0003; }
+  .order-editor :is(.option-picker, .dish-card, summary, input) { scroll-margin-bottom:155px; }
+}
+
+.admin-order-filters,.order-filter-fields { align-items:end; }
+.order-filters summary,.catering-config summary { cursor:pointer; font-weight:650; }
+.order-filters[open] { flex:1 0 100%; }
+.order-filter-fields { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+.order-filter-fields .field { flex:1 1 130px; max-width:270px; }
+td .order-note-marker { color:var(--brand-text); font-weight:650; }
+.catering-layout { display:grid; gap:12px; }
+.catering-config { display:block; }
+.catering-config[open] summary { margin-bottom:12px; }
+.shipment-panel .section-head { flex-wrap:wrap; }
+.shipment-panel .mail-meta dd { min-width:0; overflow-wrap:anywhere; }
+
+@media (max-width:760px) {
+  .admin-order-filters > .field { flex-basis:100%; max-width:none; }
+  .admin-order-table { table-layout:fixed; }
+  .admin-order-table :is(.order-timestamps, .order-full-note, .desktop-cancel) { display:none; }
+  .admin-order-table :is(th, td) { padding:8px 5px; min-width:0; white-space:normal; }
+  .admin-order-table .order-status { width:89px; }
+  .admin-order-table .order-actions { width:72px; }
+  .admin-order-table .badge { font-size:.68rem; padding:3px 4px; white-space:normal; }
+  .admin-order-table .row-actions .btn { min-height:44px; max-width:100%; white-space:normal; padding-inline:5px; }
+}

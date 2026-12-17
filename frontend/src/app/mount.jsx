@@ -7,7 +7,7 @@ import { createStore, removeLegacyPasswords } from './store.js';
 import { api } from './api.js';
 import { readAuthRoute } from '../features/session/route.js';
 import { createTheme } from './theme.js';
-import { currentTime, dateOf, isValidDate } from '../domain/dates.js';
+import { currentTime, isValidDate } from '../domain/dates.js';
 import { listDeliveryDates } from '../domain/delivery-plans.js';
 import { findEmployee, requireActor } from '../domain/employees.js';
 import { fail } from '../domain/errors.js';
@@ -81,7 +81,10 @@ function render() {
   const authRoute = readAuthRoute(location.hash);
   if (actor?.active && !authRoute.token && !loading) {
     route();
-    if (ui.page === 'mine' && !listDeliveryDates(getState(), at).includes(ui.myDay) && ui.myDay !== dateOf(at)) loadDraft();
+    if (ui.page === 'mine') {
+      const available = listDeliveryDates(getState(), at);
+      if (available.length && !available.includes(ui.myDay)) loadDraft();
+    }
   }
   flushSync(() => root.render(<App state={getState()} ui={ui} actor={actor} at={at} {...{
     handleClick,
@@ -102,7 +105,8 @@ function finish(message, reloadDraft = false) {
   render();
   const action = focused?.dataset.action;
   const counterpart = action && [...app.querySelectorAll('[data-action]')].find(button => button.dataset.action === action && button.dataset.id === focused.dataset.id && button.dataset.day === focused.dataset.day);
-  (counterpart || document.getElementById('main') || app.querySelector('[name=login]'))?.focus({
+  const orderSummary = reloadDraft && ui.page === 'mine' && app.querySelector('[data-action=edit-mine]');
+  (counterpart || orderSummary || document.getElementById('main') || app.querySelector('[name=login]'))?.focus({
     preventScroll: true
   });
   if (message) notifyUser(message);
@@ -130,6 +134,17 @@ const actions = Object.assign({
     const field = ui.page === 'menu' ? 'menuCategory' : 'category';
     ui[field] = button.dataset.category;
     render();
+  },
+  'edit-mine': () => {
+    loadDraft();
+    ui.editingOrder = true;
+    render();
+    document.getElementById('order-menu')?.focus();
+  },
+  'stop-editing-mine': () => {
+    loadDraft();
+    render();
+    app.querySelector('[data-action=edit-mine]')?.focus();
   },
   skip: () => document.getElementById('main')?.focus(),
   theme: () => {

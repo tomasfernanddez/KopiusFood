@@ -1,23 +1,16 @@
 import { Countdown } from './Countdown.jsx';
-import { Icon } from './Icon.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 import { cutoffLabel } from './format-dates.js';
 
-export function DeliveryBanner({ title, label, delivery, day, at, personal = false }) {
-  return (
-    <section className={personal ? 'day-banner personal' : 'day-banner'}>
-      <div className="banner-text">
-        <span className="banner-label"><Icon name="calendar" size={16} />{' '}{label}</span>
-        <h2>{title}</h2>
-        <div className="banner-meta">
-          <StatusBadge>{delivery.status}</StatusBadge>
-          <span><Icon name="clock" size={16} />{' '}{delivery.enabled ? cutoffLabel(delivery) : 'Sin servicio'}</span>
-          {personal
-            ? <Countdown plan={delivery} day={day} at={at} />
-            : <span><Countdown plan={delivery} day={day} at={at} /></span>}
-        </div>
-      </div>
-      <div className="banner-art"><Icon name="menu" size={155} /></div>
-    </section>
-  );
+export function DeliveryBanner({ children, delivery, day, at }) {
+  const open = delivery.status === 'Abierta' || delivery.status === 'Reabierta';
+  const urgent = open && delivery.cutoff - at <= 30 * 60 * 1000;
+  return <section className="panel dashboard-heading" aria-label="Jornada seleccionada">
+    {children}
+    <div className="delivery-meta">
+      <StatusBadge>{delivery.status}</StatusBadge>
+      {delivery.enabled && <span>{cutoffLabel(delivery)}</span>}
+      {open && <span className={urgent ? 'cutoff-urgent' : 'hint'}><Countdown plan={delivery} day={day} at={at} /></span>}
+    </div>
+  </section>;
 }

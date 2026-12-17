@@ -4,6 +4,7 @@ const { existsSync } = require('node:fs');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const { catalogMigrationChecks } = require('./test/catalog-migration-checks.cjs');
 const { catalogChecks } = require('./test/catalog-checks.cjs');
 const { modelChecks } = require('./test/model-checks.cjs');
 const { authChecks, tokenFrom } = require('./test/auth-checks.cjs');
@@ -18,6 +19,7 @@ const { verifyAdministration } = require('./test/browser/administration.cjs');
 
 async function run() {
   modelChecks();
+  catalogMigrationChecks();
   catalogChecks();
   await authChecks();
   if (process.argv.includes('--model')) return;
@@ -47,7 +49,7 @@ async function run() {
 
   try {
     assert.deepEqual(await fetch(fixture.url + '/api/health').then(response => response.json()), { status: 'ok' });
-    for (const name of ['milanesa', 'pastas', 'salteado', 'carnes', 'tortilla', 'empanadas', 'ensaladas', 'sanguches']) {
+    for (const name of ['milanesa', 'pastas', 'salteado', 'carnes', 'tortilla', 'empanadas', 'ensaladas', 'sanguches', 'wraps']) {
       const response = await fetch(fixture.url + '/assets/' + name + '.jpg');
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('content-type'), 'image/jpeg');

@@ -10,9 +10,9 @@ Forecast: ~500 authored lines across catalog, clock and order policy.
 - S5: «Pedidos» retains authorized administrative operations for own and others’ orders, including shipment invalidation.
 
 ## Tasks
-- [x] T1 · S1–S2 · inline · category editing, migration and copy
-- [x] T2 · S3 · inline · retire persisted and visible clock
-- [ ] T3 · S4–S5 · inline · implemented and verified except the pending Confirmada mapping · Risk: item 2 (authorization)
+- [x] T1 · S1–S2 · inline · category editing, migration and copy · dcaa95c
+- [x] T2 · S3 · inline · retire persisted and visible clock · dcaa95c
+- [ ] T3 · S4–S5 · inline · implemented and verified except the pending Confirmada mapping · dcaa95c · Risk: item 2 (authorization)
 
 ## Log
 ### L1 — Original request
@@ -67,4 +67,4 @@ En «Mi Espacio» → «Mi pedido», tanto el empleado como el administrador deb
 - Native receipt-driven review is globally off.
 - npm test passed model checks, HTTP checks, and Chromium acceptance. npm run test:model and git diff --check also passed.
 - The independent verifier confirmed the implemented flow, including boundary, role, photo retention, and idempotent migration probes.
-- Delivery stays local. The single unit keeps the catalog, time migration, and order policy together with the shared acceptance harness. No rollout to a deployed database was attempted.
+- Code and regression coverage: dcaa95c. Delivery stays local. The single unit keeps the catalog, time migration, and order policy together with the shared acceptance harness. No rollout to a deployed database was attempted.

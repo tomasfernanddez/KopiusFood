@@ -23,13 +23,14 @@ function createOrderHandlers({
     const {
       dish,
       options,
-      details
+      details,
+      useCurrentOptions
     } = getUi().draft;
     const old = findOrder(getState(), day, u.id);
     const item = getState().dishes.find(d => d.id === dish);
     const editing = old?.status === 'Confirmado';
     if (!item || (!item.active && old?.dish !== dish)) fail('Elegí un plato disponible.');
-    const { dishName } = resolveDishSelection(item, options, editing ? old : undefined);
+    const { dishName } = resolveDishSelection(item, options, editing ? old : undefined, useCurrentOptions);
     openDialog(editing ? 'Revisá los cambios' : 'Revisá tu pedido', <dl className="details-list">
         <dt>Empleado</dt>
         <dd>{employeeName(u)}</dd>
@@ -44,7 +45,9 @@ function createOrderHandlers({
         day,
         dish,
         options,
-        details
+        details,
+        useCurrentOptions,
+        expectedDishName: dishName
       });
       finish(changed ? editing ? 'Guardamos los cambios de tu pedido.' : 'Tu pedido está confirmado.' : 'El pedido ya está actualizado.', true);
     }, editing ? 'Confirmar cambios' : 'Confirmar pedido');
@@ -103,6 +106,8 @@ function createOrderHandlers({
         createOnly: !id,
         dish: data.dish,
         options,
+        useCurrentOptions: data.useCurrentOptions === 'true',
+        expectedDishName: data.expectedDishName,
         details: data.details
       });
       finish('Guardamos el pedido.');

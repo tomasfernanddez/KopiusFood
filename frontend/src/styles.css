@@ -430,3 +430,9 @@ td .order-note-marker { color:var(--brand-text); font-weight:650; }
   .admin-order-table .badge { font-size:.68rem; padding:3px 4px; white-space:normal; }
   .admin-order-table .row-actions .btn { min-height:44px; max-width:100%; white-space:normal; padding-inline:5px; }
 }
+
+.menu-config-fields { display:grid; gap:10px; min-width:0; padding:10px; }
+.menu-config-fields > button { justify-self:start; }
+.menu-choice-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; }
+.category-preview { width:min(100%,300px); max-height:180px; object-fit:contain; object-position:left; border-radius:var(--radius); }
+.order-previous-choice { padding:0 12px 10px; }

@@ -1,10 +1,11 @@
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { groupByCategory } from '../../domain/catalog.js';
+import { OriginalSelection } from './OriginalSelection.jsx';
 import { DishOptions } from './DishOptions.jsx';
 import { focusOrderControl, openDishOption } from './focus-order-control.js';
 
-function DishChoice({ dish, selected, options, editable, onControlChange }) {
+function DishChoice({ dish, selected, options, originalOrder, keepOriginal, editable, onControlChange }) {
   function chooseDish(event) {
     const radio = event.currentTarget;
     const card = radio.closest('.dish-card');
@@ -29,12 +30,13 @@ function DishChoice({ dish, selected, options, editable, onControlChange }) {
         </span>
         <input aria-label={dish.name} type="radio" name="dish" value={dish.id} checked={selected} onChange={chooseDish} disabled={!editable} />
       </label>
-      {selected && <DishOptions dish={dish} options={options} onChange={onControlChange} disabled={!editable} />}
+      {selected && originalOrder && <OriginalSelection order={originalOrder} keep={keepOriginal} onChange={onControlChange} />}
+      {selected && !keepOriginal && <DishOptions dish={dish} options={options} onChange={onControlChange} disabled={!editable} />}
     </article>
   );
 }
 
-function DishPicker({ dishes, draft, onControlChange, editable }) {
+function DishPicker({ dishes, draft, originalOrder, onControlChange, editable }) {
   if (!dishes.length) {
     return <EmptyState title="Sin platos disponibles" message="Consultá al equipo de Administración." />;
   }
@@ -51,6 +53,8 @@ function DishPicker({ dishes, draft, onControlChange, editable }) {
                 dish={dish}
                 selected={draft.dish === dish.id}
                 options={draft.options}
+                originalOrder={originalOrder?.dish === dish.id ? originalOrder : null}
+                keepOriginal={originalOrder?.dish === dish.id && !draft.useCurrentOptions}
                 editable={editable}
                 onControlChange={onControlChange}
               />

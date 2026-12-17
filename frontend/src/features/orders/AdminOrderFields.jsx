@@ -2,8 +2,9 @@ import { groupByCategory } from '../../domain/catalog.js';
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { DialogSubmitContext } from '../../components/dialog-submit-context.js';
 import { Field, TextAreaField } from '../../components/form-fields.jsx';
-import { isDishSelectionComplete, resolveDishSelection } from '../../domain/dish-selection.js';
+import { currentDishOptions, isDishSelectionComplete, needsOriginalSelection, resolveDishSelection } from '../../domain/dish-selection.js';
 import { employeeName } from '../../domain/employees.js';
+import { OriginalSelection } from './OriginalSelection.jsx';
 import { DishOptions } from './DishOptions.jsx';
 import { openDishOption } from './focus-order-control.js';
 
@@ -12,10 +13,14 @@ export function AdminOrderFields({ employee, candidates, dishes, existing }) {
   const [employeeId, setEmployeeId] = useState(employee?.id ?? '');
   const [dishId, setDishId] = useState(existing?.dish ?? '');
   const [options, setOptions] = useState(existing?.options ?? {});
+  const [useCurrentOptions, setUseCurrentOptions] = useState(false);
   const optionsRegion = useRef(null);
   const revealOptions = useRef(false);
   const dish = dishes.find(item => item.id === dishId);
-  const complete = isDishSelectionComplete(dish, options);
+  const offerOriginal = needsOriginalSelection(dish, existing);
+  const keepOriginal = offerOriginal && !useCurrentOptions;
+  const complete = keepOriginal || isDishSelectionComplete(dish, options);
+  const preview = complete && resolveDishSelection(dish, options, existing, useCurrentOptions);
   const canSubmit = Boolean(employeeId && complete);
 
   useLayoutEffect(() => {
@@ -46,6 +51,7 @@ export function AdminOrderFields({ employee, candidates, dishes, existing }) {
             const nextId = event.target.value;
             revealOptions.current = true;
             setDishId(nextId);
+            setUseCurrentOptions(false);
             setOptions(nextId === existing?.dish ? existing.options ?? {} : {});
           }}
           required
@@ -62,14 +68,23 @@ export function AdminOrderFields({ employee, candidates, dishes, existing }) {
           ))}
         </select>
       </Field>
-      <DishOptions dish={dish} options={options} fieldsetRef={optionsRegion} onChange={event => {
+      <input type="hidden" name="useCurrentOptions" value={String(useCurrentOptions)} />
+      {offerOriginal && <OriginalSelection order={existing} keep={keepOriginal} onChange={event => {
+        const keep = event.currentTarget.checked;
+        setUseCurrentOptions(!keep);
+        setOptions(keep ? existing.options ?? {} : currentDishOptions(dish, existing.options ?? {}));
+      }} />}
+      {keepOriginal ? Object.entries(existing.options ?? {}).map(([id, value]) =>
+        <input type="hidden" key={id} name={'option-' + id} value={value} />
+      ) : <DishOptions dish={dish} options={options} fieldsetRef={optionsRegion} onChange={event => {
         const { dishOption } = event.currentTarget.dataset;
         const { value } = event.currentTarget;
         setOptions(current => ({ ...current, [dishOption]: value }));
-      }} />
-      {complete && (
+      }} />}
+      {preview && (
         <p className="hint">
-          <strong>Plato seleccionado:</strong> {resolveDishSelection(dish, options, existing).dishName}
+          <input type="hidden" name="expectedDishName" value={preview.dishName} />
+          <strong>Plato seleccionado:</strong> {preview.dishName}
         </p>
       )}
       <TextAreaField label="Detalles del pedido" name="details" value={existing?.details ?? ''} maxLength={250} />

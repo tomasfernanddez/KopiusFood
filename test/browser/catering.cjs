@@ -44,8 +44,11 @@ async function verifyCatering(tools) {
   await tools.text('#dialog', 'Edición de Administración');
   await tools.text('#dialog button[type=submit], #dialog .dialog-foot .primary', 'Confirmar envío simulado');
   await tools.click('#dialog [data-action=dismiss]');
-  await tools.nav('catering');
-  await tools.text('h1', 'Catering');
+  await tools.text('.sidebar [data-page=catering]', 'Enviar pedido');
+  await tools.text('.dashboard-summary [data-page=catering]', 'Enviar pedido');
+  await tools.click('.dashboard-summary [data-page=catering]');
+  await tools.text('h1', 'Enviar pedido');
+  if (location.hash !== '#catering') throw new Error('Cambió la ruta de envío.');
   await tools.text('.shipment-panel', 'Destinatarios');
   const config = (await tools.get('#catering-form')).closest('details');
   if (config.open) throw new Error('Configuración no está plegada.');

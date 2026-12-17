@@ -10,32 +10,27 @@ async function verifyEmployee(tools, account) {
   }
   location.hash = '#dashboard';
   await tools.text('h1', 'Mi pedido');
-  await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 40);
+  await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 47);
   const day = await tools.get('[data-control=myDay]');
   if (day.value !== '2026-11-24' || document.querySelector('.my-date').textContent.includes('Hoy')) throw new Error('La fecha futura no debe decir Hoy.');
   await tools.waitFor(() => {
     const photos = [...document.querySelectorAll('.category-picker img')];
-    return photos.length === 8 && photos.every(photo => photo.naturalWidth > 0);
+    return photos.length === 10 && photos.every(photo => photo.naturalWidth > 0);
   });
   if (document.querySelector('.dish-card img')) throw new Error('Hay fotos en las tarjetas de platos.');
   await tools.click('.category-picker [data-category="Pastas"]');
   await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 3);
   await tools.text('.dish-grid', 'Lasaña de carne');
-  await tools.click('.category-picker [data-category="Tartas y empanadas"]');
-  const tartRadio = await tools.get('input[name=dish][value=tarta]');
-  window.scrollTo(0, 0);
-  tartRadio.click();
-  const summary = await tools.get('.option-picker summary');
-  const choices = await tools.get('.option-picker[open] .option-choices');
-  await tools.waitFor(() => document.activeElement === summary && choices.getBoundingClientRect().bottom <= innerHeight + 1);
-  if (choices.getBoundingClientRect().top < summary.getBoundingClientRect().bottom) {
-    throw new Error('Los rellenos de tarta deben aparecer debajo del selector.');
-  }
-  await tools.click('.option-picker[open] button[value=calabaza]');
-  await tools.waitFor(() => !document.querySelector('.option-picker[open]') && document.activeElement === summary);
-  await tools.text('.option-picker summary', 'Calabaza');
+  await tools.click('.category-picker [data-category="Wraps"]');
+  await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 5);
+  await tools.waitFor(() => document.querySelector('[data-category=Wraps] img[src="/assets/wraps.jpg"]')?.naturalWidth > 0);
+  await tools.click('.category-picker [data-category="Tartas"]');
+  await tools.waitFor(() => document.querySelector('[data-category=Tartas] img[src="/assets/tartas.jpg"]')?.naturalWidth > 0);
+  await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 7);
+  await tools.click('input[name=dish][value=tarta-calabaza]');
+  if (document.querySelector('.dish-card.picked .option-picker')) throw new Error('La tarta individual aún pide relleno.');
   await tools.click('[data-action=review]');
-  await tools.text('#dialog', 'Tarta individual de calabaza con ensalada incluida');
+  await tools.text('#dialog', 'Tarta de calabaza');
   await tools.click('#dialog [data-action=dismiss]');
   await tools.click('.category-picker [data-category="Milanesas"]');
   await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 3);
@@ -84,12 +79,11 @@ async function verifyDesktopOrder(tools) {
     field.dispatchEvent(new Event('change', { bubbles: true }));
   };
   selectDay(future.value);
-  await tools.click('input[name=dish][value=tarta]');
-  await tools.click('[data-option-picker=filling][open] button[value=calabaza]');
+  await tools.click('input[name=dish][value=tarta-calabaza]');
   await tools.click('[data-action=review]');
-  await tools.text('#dialog', 'Tarta individual de calabaza');
+  await tools.text('#dialog', 'Tarta de calabaza');
   await tools.submit('#modal-form', {});
-  await tools.text('.order-current', 'Tarta individual de calabaza');
+  await tools.text('.order-current', 'Tarta de calabaza');
   await tools.click('[data-action=edit-mine]');
   await tools.click('input[name=dish][value=milanesa-pollo]');
   await tools.click('[data-option-picker=preparation][open] button[value=napolitana]');

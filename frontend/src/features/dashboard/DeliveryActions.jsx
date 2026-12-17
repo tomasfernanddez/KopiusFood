@@ -1,3 +1,4 @@
+import { navLabel } from '../../app/navigation.js';
 import { ActionButton } from '../../components/ActionButton.jsx';
 import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { shipmentStatus } from '../../domain/catering.js';
@@ -16,8 +17,8 @@ function DeliveryActions({ state, day, delivery, waiting }) {
       </ActionButton> : null}
       {pending && <ActionButton action="pending" kind={review ? 'secondary' : 'primary'} icon="users">Ver personas sin pedido</ActionButton>}
       <ActionButton action="nav" data-page="orders" icon="bag">Gestionar pedidos</ActionButton>
-      <ActionButton action="nav" data-page="catering" icon="export">Ir a Catering</ActionButton>
-      {pending && <ActionButton action="remind" icon="bell">Enviar recordatorio</ActionButton>}
+      <ActionButton action="nav" data-page="catering" icon="export">{navLabel('catering')}</ActionButton>
+      {pending && <ActionButton action="remind" icon="bell">Recordar a pendientes</ActionButton>}
       {delivery.canReopen && <ActionButton action="reopen" icon="clock">Reabrir jornada</ActionButton>}
     </div>
   </>;

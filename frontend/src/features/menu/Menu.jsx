@@ -1,4 +1,6 @@
 import { groupByCategory } from '../../domain/catalog.js';
+import { menuCategoryNames } from '../../domain/menu-configuration.js';
+import { EmptyState } from '../../components/EmptyState.jsx';
 import { ActionButton } from '../../components/ActionButton.jsx';
 import { CategoryPicker } from '../../components/CategoryPicker.jsx';
 import { PageHeading } from '../../components/PageHeading.jsx';
@@ -12,12 +14,16 @@ function Menu({
 }) {
   const today = dateOf(at);
   const groups = groupByCategory(state.dishes.filter(dish => !dish.archived));
-  const categories = groups.map(([category]) => category);
+  const categories = menuCategoryNames(state);
   const selected = categories.includes(ui.menuCategory) ? ui.menuCategory : '';
   const visibleGroups = selected ? groups.filter(([category]) => category === selected) : groups;
   return <>
-      <PageHeading title="Gestión del menú" subtitle="Administrá los platos disponibles para todas las jornadas." actions={<ActionButton action="dish-form" kind="primary" icon="plus">Crear plato</ActionButton>} />
-      <CategoryPicker categories={categories} selected={selected} />
+      <PageHeading title="Gestión del menú" subtitle="Administrá los platos disponibles para todas las jornadas." actions={<div className="actions wrap">
+        <ActionButton action="dish-form" kind="primary" icon="plus">Crear plato</ActionButton>
+        <ActionButton action="category-form">Crear categoría</ActionButton>
+      </div>} />
+      <CategoryPicker categories={categories} selected={selected} custom={state.menuCategories} />
+      {!visibleGroups.length && <EmptyState title="Sin platos en esta categoría" message="Podés asignarla al crear o editar un plato." />}
       <div className="dish-categories">
         {visibleGroups.map(([category, dishes]) => (
           <section key={category}>

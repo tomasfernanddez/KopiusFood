@@ -84,9 +84,50 @@ async function authChecks() {
     assert.equal((await admin('workspace', adminView, 'PUT')).status, 409);
     const current = { ...(await admin('workspace')).data, accountId: 'admin' };
     assert.equal(current.state.orders.length, 1);
+    const bytes = await fs.readFile(path.join(__dirname, '../frontend/public/assets/tartas.jpg'));
+    const photo = 'data:image/jpeg;base64,' + bytes.toString('base64');
+    const category = { name: 'Especiales del equipo', photo };
+    const storedWorkspace = fixture.db.prepare('SELECT version, state FROM workspace WHERE id = 1');
+    const beforeRejectedConfig = storedWorkspace.get();
+    for (const invalid of [
+      [{ ...category, name: '  CARNES   Y POLLO ' }],
+      [category, { ...category, name: ' especiales  DEL EQUIPO ' }],
+      [{ ...category, photo: 'data:image/svg+xml;base64,PHN2Zz4=' }],
+      [{ ...category, photo: 'data:image/jpeg;base64,PHN2Zz4=' }]
+    ]) {
+      const rejected = await admin('workspace', { ...current, state: { ...current.state, menuCategories: invalid } }, 'PUT');
+      assert.equal(rejected.status, 400, JSON.stringify(invalid.map(({ name }) => name)));
+    }
+    for (const optionGroups of [
+      [{ id: 'tipo', label: '', choices: [['uno', 'Uno']] }],
+      [{ id: 'tipo', label: 'Tipo', choices: [] }],
+      [{ id: 'tipo', label: 'Tipo', choices: [['uno', 'Uno'], ['dos', ' UNO ']] }]
+    ]) {
+      const dishes = current.state.dishes.map((dish, i) => i === 0 ? { ...dish, optionGroups } : dish);
+      assert.equal((await admin('workspace', { ...current, state: { ...current.state, dishes } }, 'PUT')).status, 400);
+    }
+    assert.equal((await employee('workspace', { ...current, state: { ...current.state, menuCategories: [category] } }, 'PUT')).status, 403);
+    assert.deepEqual(storedWorkspace.get(), beforeRejectedConfig);
+    current.state.menuCategories = [category];
+    const configured = current.state.dishes.find(dish => dish.id === 'milanesa-pollo');
+    configured.optionGroups = [
+      { id: 'preparation', label: 'Preparación', choices: [['napolitana', 'Napolitana especial']] },
+      { id: 'side', label: 'Acompañamiento', choices: [['ensalada', 'Ensalada']] }
+    ];
     current.state.catering.provider = 'Proveedor de prueba';
     assert.equal((await admin('workspace', current, 'PUT')).status, 200);
     assert.equal((await admin('workspace')).data.state.catering.provider, 'Proveedor de prueba');
+
+    const employeeMenu = (await employee('workspace')).data.state;
+    assert.deepEqual(employeeMenu.menuCategories, [category]);
+    assert.equal(employeeMenu.orders[0].dishName, 'Milanesa de pollo a la napolitana con papas al horno');
+    const beforeRejectedOrder = storedWorkspace.get();
+    const rejected = await employee('workspace/my-order', { ...selection, options: adminEdit.options, useCurrentOptions: true });
+    assert.equal(rejected.status, 400);
+    assert.deepEqual(storedWorkspace.get(), beforeRejectedOrder);
+    const kept = await employee('workspace/my-order', { ...selection, options: adminEdit.options, details: 'Mantener elección' });
+    assert.equal(kept.status, 200);
+    assert.equal(kept.data.state.orders[0].dishName, employeeMenu.orders[0].dishName);
 
     const adminNew = await admin('workspace/order', {
       day: '2026-11-26', dish: 'tallarines', options: { sauce: 'parisienne' },
@@ -129,6 +170,8 @@ async function authChecks() {
     assert.equal(state.orders.length, 2);
     assert.equal(state.orders[0].options.side, 'papas-horno');
     assert.equal(state.catering.provider, 'Proveedor de prueba');
+    assert.equal(state.menuCategories[0].name, 'Especiales del equipo');
+    assert.match(state.menuCategories[0].photo, /^data:image\/jpeg;base64,/);
     assert.equal('users' in state, false);
   } finally {
     reopened.close();

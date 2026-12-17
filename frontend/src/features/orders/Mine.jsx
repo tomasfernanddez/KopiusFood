@@ -1,5 +1,5 @@
 import { groupByCategory, optionsForDish } from '../../domain/catalog.js';
-import { isDishSelectionComplete } from '../../domain/dish-selection.js';
+import { isDishSelectionComplete, needsOriginalSelection } from '../../domain/dish-selection.js';
 import { EmptyState } from '../../components/EmptyState.jsx';
 import { OrderDetails, ReviewOrder } from './OrderDetails.jsx';
 import { DishPicker } from './DishPicker.jsx';
@@ -29,10 +29,12 @@ function Mine({ state, actor, ui, at }) {
   const editable = delivery.enabled && (actor.role === 'admin' || !closed);
   const editing = editable && confirmed && ui.editingOrder;
   const dishes = state.dishes.filter(dish => dish.active || confirmed && dish.id === currentOrder.dish);
-  const categories = groupByCategory(dishes).map(([category]) => category);
+  const categories = groupByCategory(dishes.filter(dish => dish.active)).map(([category]) => category);
   const category = categories.includes(ui.category) ? ui.category : '';
   const filtered = category ? dishes.filter(dish => dish.category === category) : dishes;
   const selected = dishes.find(dish => dish.id === ui.draft.dish);
+  const originalOrder = editing && needsOriginalSelection(selected, currentOrder) ? currentOrder : null;
+  const keepOriginal = Boolean(originalOrder && !ui.draft.useCurrentOptions);
   const missing = selected ? optionsForDish(selected).filter(({ id, choices }) =>
     !choices.some(([value]) => ui.draft.options[id] === value)).map(({ label }) => label) : [];
 
@@ -48,10 +50,10 @@ function Mine({ state, actor, ui, at }) {
       <div className="menu-head">
         <h2 id="order-menu" tabIndex="-1">Menú disponible</h2>
       </div>
-      <CategoryPicker categories={categories} selected={category} />
-      <DishPicker dishes={filtered} draft={ui.draft} onControlChange={onControlChange} editable={editable} />
+      <CategoryPicker categories={categories} selected={category} custom={state.menuCategories} />
+      <DishPicker dishes={filtered} draft={ui.draft} originalOrder={originalOrder} onControlChange={onControlChange} editable={editable} />
       <OrderDetails draft={ui.draft} onControlChange={onControlChange} />
-      <ReviewOrder canReview={isDishSelectionComplete(selected, ui.draft.options)} missing={missing} selected={selected} editing={editing} />
+      <ReviewOrder canReview={keepOriginal || isDishSelectionComplete(selected, ui.draft.options)} missing={missing} selected={selected} editing={editing} />
     </div>}
   </>;
 }

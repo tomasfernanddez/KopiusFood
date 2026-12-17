@@ -32,7 +32,10 @@ function changeOrder(state, actorId, form, at = currentTime(state)) {
     if (!target.active && !wasConfirmed) fail('La cuenta está inactiva.');
     if (!item || !item.active && !keep) fail('Elegí un plato disponible.');
     if (details.length > 250) fail('Los detalles admiten hasta 250 caracteres.');
-    const { options, dishName, sameSelection } = resolveDishSelection(item, form.options, keep ? old : undefined);
+    const { options, dishName, sameSelection } = resolveDishSelection(item, form.options, keep ? old : undefined, form.useCurrentOptions === true);
+    if (typeof form.expectedDishName === 'string' && form.expectedDishName !== dishName) {
+      fail('Las opciones del plato cambiaron. Volvé a revisar el pedido.');
+    }
     if (sameSelection && details === old.details) return false;
     const values = {
       day,

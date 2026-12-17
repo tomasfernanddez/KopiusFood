@@ -5,6 +5,7 @@ async function verifyDashboard(tools) {
   await tools.text('.dashboard-summary', '1 pedido confirmado · 0 personas sin pedido');
   if (!(await tools.get('.dashboard-heading [data-control=adminDay]'))) throw new Error('Falta la fecha en el encabezado.');
   const distribution = (await tools.get('.chart summary')).parentElement;
+  if (document.querySelector('.dashboard-summary [data-action=remind]')) throw new Error('Se ofrece recordar sin destinatarios.');
   if (distribution.open) throw new Error('La distribución no está plegada.');
   distribution.querySelector('summary').click();
   await tools.text('.chart .bars', 'Milanesa');
@@ -22,6 +23,14 @@ async function verifyDashboardStates(tools, admin, employee) {
   };
   setDate('2026-11-26');
   await tools.text('.dashboard-summary .primary', 'Ver personas sin pedido');
+  await tools.text('.dashboard-summary [data-action=remind]', 'Recordar a pendientes');
+  await tools.click('.dashboard-summary [data-action=remind]');
+  const reminder = await tools.get('#dialog p');
+  if (!reminder.textContent.includes('1 persona sin pedido') || !reminder.textContent.includes('26/11')) {
+    throw new Error('La confirmación no muestra destinatarios y fecha seleccionada: ' + reminder.textContent);
+  }
+  await tools.submit('#modal-form', {});
+  await tools.text('#toast', 'Registramos 1 recordatorio simulado.');
   await tools.click('.dashboard-summary [data-action=pending]');
   await tools.text('#dialog', 'Juan Pérez');
   await tools.click('#dialog [data-action=dismiss]');
@@ -36,6 +45,9 @@ async function verifyDashboardStates(tools, admin, employee) {
   await tools.waitFor(() => !document.querySelector('#dialog').open);
   await tools.nav('dashboard');
   await tools.text('.dashboard-summary .primary', 'Revisar envío');
+  if (document.querySelector('.dashboard-summary [data-action=remind]')) {
+    throw new Error('Se puede enviar un recordatorio con la jornada cerrada.');
+  }
   await tools.click('.dashboard-summary .primary');
   await tools.text('#dialog', 'Confirmar envío simulado');
   await tools.click('#dialog [data-action=dismiss]');

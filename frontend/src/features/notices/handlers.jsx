@@ -24,12 +24,12 @@ function createNoticeHandlers({
           notifyUser('No hay personas sin pedido para esta fecha.');
           return;
         }
-        openDialog('¿Enviar un recordatorio?', <p>{"Se registrará una notificación interna simulada para "}{total}{" personas sin pedido del "}{date(day)}.</p>, async () => {
+        openDialog('¿Enviar un recordatorio?', <p>{"Se registrará una notificación interna simulada para "}{total}{total === 1 ? ' persona sin pedido del ' : ' personas sin pedido del '}{date(day)}.</p>, async () => {
           const count = await commit(state => {
             if (!['Abierta', 'Reabierta'].includes(getDeliveryPlan(state, day).status)) fail('La jornada ya está cerrada.');
             return sendReminder(state, day, state.session);
           });
-          finish('Registramos ' + count + ' recordatorios simulados.');
+          finish('Registramos ' + count + (count === 1 ? ' recordatorio simulado.' : ' recordatorios simulados.'));
         }, 'Enviar recordatorio');
       },
       'read-notices': async () => {

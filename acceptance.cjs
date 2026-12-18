@@ -52,9 +52,14 @@ async function run() {
   }
 
   async function openLoginPage(url) {
-    const navigation = await cdp.send('Page.navigate', { url });
+    let navigation = await cdp.send('Page.navigate', { url });
+    // Retry only an aborted initial GET, before any browser assertions or writes.
+    if (navigation.errorText === 'net::ERR_ABORTED' && !navigation.isDownload) {
+      console.warn('Chrome aborted the initial login navigation; retrying once.');
+      navigation = await cdp.send('Page.navigate', { url });
+    }
     if (navigation.errorText || navigation.isDownload) {
-      throw new Error('Unable to navigate to the login page: ' + (navigation.errorText || 'unexpected download'));
+      throw new Error('Unable to navigate to the login page: ' + (navigation.isDownload ? 'unexpected download' : navigation.errorText));
     }
 
     const expectedUrl = new URL(url).href;

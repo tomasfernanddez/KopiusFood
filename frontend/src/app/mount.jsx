@@ -24,6 +24,7 @@ const dialog = document.getElementById('dialog');
 const root = createRoot(app);
 const toastRoot = createRoot(document.getElementById('toast'));
 let authError = '';
+let adminEmail = '';
 let authMessage = '';
 let loading = true;
 const adminActions = new Set(['order-form', 'cancel-order', 'pending', 'reopen', 'remind', 'category-form', 'edit-category', 'dish-form', 'dish-toggle', 'dish-delete', 'month', 'calendar-day', 'exception', 'exception-remove', 'text-preview', 'copy', 'txt', 'xlsx', 'send', 'sent-preview', 'clear-send']);
@@ -91,7 +92,14 @@ function render() {
     handleClick,
     handleSubmit,
     handleControlChange,
-    authScreen: { ...authRoute, error: authError, message: authMessage, loading }
+    authScreen: {
+      ...authRoute,
+      mode: authRoute.mode === 'employee-login' && adminEmail ? 'admin' : authRoute.mode,
+      adminEmail,
+      error: authError,
+      message: authMessage,
+      loading
+    }
   }} />));
 }
 function notifyUser(message) {
@@ -163,10 +171,12 @@ const actions = Object.assign({
   mobile: () => toggleNavigation(!ui.mobile),
   'auth-screen': button => {
     const { mode } = button.dataset;
+    if (mode === 'employee-login') adminEmail = '';
     history.replaceState(null, '', mode === 'employee-login' ? location.pathname : '#' + mode);
     authError = '';
     authMessage = '';
     render();
+    if (mode === 'employee-login') app.querySelector('#employee-login-form [name=email]')?.focus();
   },
   logout: async () => {
     await api('auth/logout', { method: 'POST', data: {} });
@@ -177,6 +187,7 @@ const actions = Object.assign({
 }, ...featureHandlers.map(feature => feature.actions));
 
 function endSession() {
+  adminEmail = '';
   clear();
   if (dialog.open) dialog.close();
   ui = createViewState(getState());
@@ -190,17 +201,26 @@ async function submitAuth(mode, data) {
   authError = '';
   authMessage = '';
   const { token } = readAuthRoute(location.hash);
-  const result = await api('auth/' + mode, { method: 'POST', data: { ...data, token } });
+  const action = mode === 'employee-login' ? 'start' : mode;
+  const result = await api('auth/' + action, { method: 'POST', data: { ...data, token } });
+
+  if (action === 'start' && result.next === 'password') {
+    adminEmail = result.email;
+    render();
+    return;
+  }
 
   if (mode === 'login' || mode === 'employee-login') {
+    adminEmail = '';
     await refresh();
     ui = createViewState(getState());
     history.replaceState(null, '', result.account.role === 'admin' ? '#dashboard' : '#mine');
   } else {
     if (mode === 'reset') {
+      adminEmail = '';
       clear();
       ui = createViewState(getState());
-      history.replaceState(null, '', '#admin');
+      history.replaceState(null, '', location.pathname);
     }
     authMessage = result.message;
   }

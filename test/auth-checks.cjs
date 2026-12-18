@@ -43,7 +43,15 @@ async function authChecks() {
     assert.equal((await guest('auth/employee-login', { email }, 'POST', { Origin: 'https://otro.example' })).status, 403);
     assert.equal((await guest('auth/register', { email })).status, 404);
     assert.equal((await guest('auth/verify', {})).status, 404);
-    const login = await employee('auth/employee-login', { email: ' JUAN@KOPIUSTECH.COM ', role: 'admin' });
+    assert.equal((await guest('auth/start', { email: 'juan@example.com' })).status, 403);
+    const prompt = await admin('auth/start', { email: EMAIL_ADMIN.toUpperCase(), password: PASSWORD_ADMIN });
+    assert.equal(prompt.status, 200);
+    assert.deepEqual(prompt.data, { next: 'password', email: EMAIL_ADMIN });
+    assert.equal(prompt.rawCookie, null);
+    assert.equal((await admin('auth/session')).data.account, null);
+    assert.equal((await admin('auth/login', { email: EMAIL_ADMIN, password: 'incorrecta' })).status, 401);
+    assert.equal((await admin('auth/session')).data.account, null);
+    const login = await employee('auth/start', { email: ' JUAN@KOPIUSTECH.COM ', role: 'admin' });
     assert.equal(login.status, 200);
     assert.equal(login.data.account.role, 'employee');
     assert.match(login.rawCookie, /HttpOnly; SameSite=Lax/);

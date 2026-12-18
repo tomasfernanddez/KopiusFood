@@ -1,5 +1,5 @@
 async function verifyAdministration(tools, account) {
-  await tools.submit('#login-form', account);
+  await tools.adminSignIn(account);
   await tools.text('h1', 'Dashboard');
   if (document.querySelector('.sidebar [data-page=employees]')) {
     throw new Error('Todavía existe la creación manual de empleados.');

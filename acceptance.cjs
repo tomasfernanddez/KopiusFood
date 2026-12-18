@@ -8,11 +8,11 @@ const { catalogMigrationChecks } = require('./test/catalog-migration-checks.cjs'
 const { menuConfigurationChecks } = require('./test/menu-configuration-checks.cjs');
 const { catalogChecks } = require('./test/catalog-checks.cjs');
 const { modelChecks } = require('./test/model-checks.cjs');
-const { authChecks, tokenFrom } = require('./test/auth-checks.cjs');
+const { authChecks } = require('./test/auth-checks.cjs');
 const { startFixture, EMAIL_ADMIN, PASSWORD_ADMIN, DELIVERY_DAY } = require('./test/support/server-fixture.cjs');
 const { connect, waitFor } = require('./test/support/chromium.cjs');
 const { browserTools } = require('./test/browser/fixture.cjs');
-const { register, verify, forgot, reset } = require('./test/browser/auth.cjs');
+const { rejectEmployeeEmail, editEmployeeDomains } = require('./test/browser/auth.cjs');
 const { verifyDashboard, verifyDashboardStates } = require('./test/browser/dashboard.cjs');
 const { verifyEmployee, verifyReloadedOrder, verifyDesktopOrder } = require('./test/browser/employee.cjs');
 const { verifyCatering } = require('./test/browser/catering.cjs');
@@ -68,14 +68,14 @@ async function run() {
     await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1370, height: 900, deviceScaleFactor: 1, mobile: false });
 
-    const employee = { first: 'Juan', last: 'Pérez', email: 'juan@kopiustech.com', password: 'a' };
+    const employee = { email: 'juan.perez@kopiustech.com' };
+    fixture.db.prepare('INSERT INTO accounts VALUES (?, ?, ?, ?, ?, ?)').run(
+      'employee-test', 'Juan', 'Pérez', employee.email, '', 'employee'
+    );
     await cdp.send('Page.navigate', { url: fixture.url });
-    await evaluate(register, employee);
-    const confirmation = fixture.mailbox.at(-1);
-    await cdp.send('Page.navigate', { url: fixture.url + '/#verify=' + tokenFrom(confirmation) });
-    await evaluate(verify, employee.password);
+    await evaluate(rejectEmployeeEmail, EMAIL_ADMIN);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: false });
-    await evaluate(verifyEmployee, { email: employee.email, password: employee.password });
+    await evaluate(verifyEmployee, employee);
     await cdp.send('Page.navigate', { url: fixture.url + '/?recarga=1#mine' });
     await waitFor(async () => {
       try {
@@ -92,6 +92,7 @@ async function run() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1370, height: 900, deviceScaleFactor: 1, mobile: false });
     await evaluate(verifyDesktopOrder);
     await evaluate(verifyAdministration, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN });
+    await evaluate(editEmployeeDomains);
     for (const width of [1300, 1024, 768, 390]) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await evaluate(verifyDashboard);
@@ -102,14 +103,11 @@ async function run() {
     await evaluate(async tools => { await tools.get('.chart[open]'); });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: false });
     await evaluate(verifyCatering);
-    await evaluate(async tools => {
+    await evaluate(async (tools, employee) => {
       await tools.click('[data-action=logout]');
-      await tools.get('#login-form');
-    });
-    await evaluate(forgot, employee.email);
-    await waitFor(() => fixture.mailbox.length === 2);
-    await cdp.send('Page.navigate', { url: fixture.url + '/#reset=' + tokenFrom(fixture.mailbox[1]) });
-    await evaluate(reset, employee.email, 'b');
+      await tools.submit('#employee-login-form', employee);
+      await tools.text('h1', 'Mi pedido');
+    }, employee);
     await evaluate(async (tools, day) => {
       const field = await tools.get('[data-control=myDay]');
       field.value = day;
@@ -121,7 +119,7 @@ async function run() {
       }
     }, DELIVERY_DAY);
     const adminLogin = { email: EMAIL_ADMIN, password: PASSWORD_ADMIN };
-    const employeeLogin = { email: employee.email, password: 'b' };
+    const employeeLogin = employee;
     await evaluate(configureMenu, adminLogin);
     await evaluate(orderWithConfiguredMenu, employeeLogin);
     await cdp.send('Page.navigate', { url: fixture.url + '/?menu-config-reload=1#mine' });
@@ -131,7 +129,7 @@ async function run() {
     });
     await evaluate(changeConfiguredMenu, adminLogin);
     await evaluate(verifySavedSelection, employeeLogin);
-    await evaluate(verifyDashboardStates, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN }, { email: employee.email, password: 'b' });
+    await evaluate(verifyDashboardStates, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN }, employeeLogin);
 
     assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar en el navegador');
     const xlsx = path.join(downloads, 'Pedidos_Kopius_' + DELIVERY_DAY + '.xlsx');
@@ -144,7 +142,7 @@ async function run() {
     assert.ok(list.includes(fullDishName));
     assert.equal(workbook.subarray(0, 4).toString('hex'), '504b0304');
     assert.ok(workbook.includes(Buffer.from(fullDishName)));
-    console.log('✓ Registro, recuperación, roles, pedidos y descargas TXT/XLSX en Chromium');
+    console.log('✓ Acceso por correo, dominios, roles, pedidos y descargas TXT/XLSX en Chromium');
   } finally {
     browser.kill();
     await fixture.stop();

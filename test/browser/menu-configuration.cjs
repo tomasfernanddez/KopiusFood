@@ -1,6 +1,6 @@
 async function configureMenu(tools, admin) {
   await tools.click('[data-action=logout]');
-  await tools.submit('#login-form', admin);
+  await tools.adminSignIn(admin);
   await tools.text('h1', 'Dashboard');
   await tools.nav('menu');
   await tools.click('[data-action=category-form]');
@@ -79,7 +79,7 @@ async function configureMenu(tools, admin) {
 
 async function orderWithConfiguredMenu(tools, employee) {
   await tools.click('[data-action=logout]');
-  await tools.submit('#login-form', employee);
+  await tools.submit('#employee-login-form', employee);
   await tools.text('h1', 'Mi pedido');
   const date = await tools.get('[data-control=myDay]');
   date.value = '2026-12-01';
@@ -111,7 +111,7 @@ async function changeConfiguredMenu(tools, admin) {
   await tools.click('[data-action=edit-mine]');
   await tools.waitFor(() => document.querySelector('[data-category="Especiales renovados"] img')?.naturalWidth > 0);
   await tools.click('[data-action=logout]');
-  await tools.submit('#login-form', admin);
+  await tools.adminSignIn(admin);
   await tools.text('h1', 'Dashboard');
   await tools.nav('menu');
   await tools.waitFor(() => document.querySelector('[data-category="Especiales renovados"] img')?.naturalWidth > 0);
@@ -158,7 +158,7 @@ async function changeConfiguredMenu(tools, admin) {
 
 async function verifySavedSelection(tools, employee) {
   await tools.click('[data-action=logout]');
-  await tools.submit('#login-form', employee);
+  await tools.submit('#employee-login-form', employee);
   await tools.text('h1', 'Mi pedido');
   const date = await tools.get('[data-control=myDay]');
   date.value = '2026-12-01';

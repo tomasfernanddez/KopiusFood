@@ -68,7 +68,13 @@ function browserTools() {
     }
   }
 
-  return { waitFor, get, click, fill, submit, text, nav, setTestTime, waitForWorkspaceRefresh };
+  async function adminSignIn(account) {
+    await click('[data-mode=admin]');
+    await submit('#login-form', account);
+    await text('h1', 'Dashboard');
+  }
+
+  return { adminSignIn, waitFor, get, click, fill, submit, text, nav, setTestTime, waitForWorkspaceRefresh };
 }
 
 module.exports = { browserTools };

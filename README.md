@@ -16,23 +16,23 @@ Completá en `.env` los valores de **ADMIN_EMAIL** y **ADMIN_PASSWORD**. Son las
 
 Abrí **http://127.0.0.1:4173**. Para editar el frontend con recarga automática, ejecutá **npm run dev** en otra terminal y abrí la dirección que indique Vite. El backend debe seguir corriendo. Al cambiar **PORT**, actualizá **APP_URL** y el puerto de la terminal donde corre Vite.
 
-## Registro y recuperación
+## Acceso de empleados y Administración
 
-- Cada empleado se registra con nombre, apellido, correo **@kopiustech.com** y contraseña. El enlace del correo confirma la cuenta. En esa pantalla se pide la misma contraseña elegida durante el registro.
-- Si la dirección ya tiene una cuenta, el formulario indica que puede iniciar sesión o recuperar la contraseña.
-- **Olvidé mi contraseña** envía un enlace de un solo uso que vence a los 30 minutos. Al cambiar la contraseña se cierran las sesiones anteriores.
-- Administración conserva el tablero, calendario, menú, pedidos y catering. Los empleados se incorporan al confirmar el correo, mediante el registro público.
+- El empleado entra con su correo laboral. La app crea su cuenta en el primer ingreso y reutiliza la misma cuenta y los mismos pedidos en los siguientes. El acceso de empleados no requiere contraseña ni envío de correo.
+- En **Configuración**, Administración puede editar los dominios autorizados. La lista inicial contiene `kopiustech.com`. Se compara el dominio completo, y una lista vacía bloquea el acceso de empleados.
+- **Acceso de Administración** mantiene el correo y la contraseña. Solo ese acceso permite ingresar con la cuenta administradora. **Olvidé mi contraseña** conserva el enlace de recuperación de 30 minutos.
+- El acceso de empleados valida el dominio declarado. Cualquier persona con acceso a la app podría ingresar con el correo de otro empleado. Usá este flujo provisional en un entorno interno controlado.
 
 ### Correo local y correo real
 
-Con **MAIL_MODE=outbox**, los correos se escriben en **backend/data/outbox/**. Abrí el archivo JSON más reciente y copiá el enlace del campo **text** en el navegador. Usá este modo en tu equipo para probar con direcciones ficticias del dominio corporativo.
+Con **MAIL_MODE=outbox**, los correos se escriben en **backend/data/outbox/**. Abrí el archivo JSON más reciente y copiá el enlace del campo **text** en el navegador. La bandeja local se usa para probar la recuperación de contraseña de Administración.
 
 Para entregar mensajes a los buzones, configurá **MAIL_MODE=resend**, **RESEND_API_KEY**, **MAIL_FROM** con un remitente de un dominio verificado y **APP_URL** con la dirección desde la que se abrirán los enlaces. Si publicás la aplicación, usá una dirección HTTPS. Los correos al catering siguen siendo simulados.
 
 ## Probar pedidos
 
 1. Ingresá como administrador y seleccioná una fecha de entrega habilitada. El plazo inicial vence a las **13:00 del día anterior**, hora de Buenos Aires. La aplicación usa la hora real.
-2. Registrá y confirmá una cuenta de empleado. En **Mi pedido**, elegí un plato y completá sus opciones obligatorias, si corresponde. Podés agregar una aclaración, revisar el nombre completo y confirmar. Al editar, se cargan las opciones guardadas. En **Mi pedido**, ambos roles pueden crear, editar y cancelar antes del cierre; luego solo pueden consultar.
+2. Ingresá con un correo de empleado de un dominio autorizado. En **Mi pedido**, elegí un plato y completá sus opciones obligatorias, si corresponde. Podés agregar una aclaración, revisar el nombre completo y confirmar. Al editar, se cargan las opciones guardadas. En **Mi pedido**, ambos roles pueden crear, editar y cancelar antes del cierre; luego solo pueden consultar.
 3. Volvé al perfil administrador. En **Pedidos**, el pedido del empleado ya aparece incluso desde otro navegador. Podés revisar pendientes y gestionar pedidos, incluido el propio, aunque haya pasado el cierre. En **Menú**, seleccioná una categoría y elegí **Editar categoría** para cambiar su nombre o foto sin perder sus platos.
 4. En **Catering**, revisá el texto y descargá el TXT o el XLSX. **Historial de envíos** conserva las versiones que se registraron.
 
@@ -40,7 +40,7 @@ Para entregar mensajes a los buzones, configurá **MAIL_MODE=resend**, **RESEND_
 
 SQLite guarda las cuentas y el estado compartido en **backend/data/kopius.sqlite**. **DATA_DIR** cambia esa ubicación. Conservá ese directorio si volvés a instalar o actualizar la app. La primera base compartida arranca con el catálogo y el historial vacío. En una base existente, el servidor actualiza el catálogo una vez al arrancar, conserva los pedidos y envíos históricos y archiva el menú de demostración anterior. El resumen del catering y la hoja de cantidades del Excel agrupan por combinación. El historial del prototipo anterior sigue en su navegador original, fuera de la base compartida.
 
-Las contraseñas se almacenan con **scrypt**. La sesión usa una cookie **HttpOnly** y un identificador aleatorio revocable. Los empleados reciben del servidor sus propios pedidos y notificaciones.
+La contraseña de Administración se almacena con **scrypt**. La sesión usa una cookie **HttpOnly** y un identificador aleatorio revocable. Los empleados reciben del servidor sus propios pedidos y notificaciones.
 
 ## Pruebas
 
@@ -53,7 +53,7 @@ El primer comando ejecuta las reglas y los flujos HTTP de cuentas y pedidos. El 
 
 | Área | Ubicación |
 | --- | --- |
-| Registro, sesión y formularios de recuperación | `frontend/src/features/session/` y `backend/auth/` |
+| Acceso, sesión y formularios de recuperación | `frontend/src/features/session/` y `backend/auth/` |
 | Configuración de la base y datos compartidos | `backend/database.cjs` y `backend/workspace.cjs` |
 | Pantallas y acciones de pedidos, menú, calendario y catering | `frontend/src/features/` |
 | Componentes compartidos y estado de la interfaz | `frontend/src/components/` y `frontend/src/app/` |

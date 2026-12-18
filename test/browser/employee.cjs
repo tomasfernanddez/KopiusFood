@@ -1,9 +1,9 @@
 async function verifyEmployee(tools, account) {
-  await tools.get('#login-form');
+  await tools.get('#employee-login-form');
   if (document.querySelector('.login-layout img:not(.brand-logo):not(.brand-logo-dark), .login-art')) {
     throw new Error('El login muestra una foto de comida.');
   }
-  await tools.submit('#login-form', account);
+  await tools.submit('#employee-login-form', account);
   await tools.text('h1', 'Mi pedido');
   if (document.querySelector('.sidebar [data-page=dashboard]')) {
     throw new Error('El empleado pudo ver la navegación de Administración.');
@@ -100,7 +100,7 @@ async function verifyDesktopOrder(tools) {
   await tools.text('tbody', 'Milanesa de pollo a la napolitana con papas al horno');
   await tools.text('tbody', 'Sin sal & <picante>');
   await tools.click('[data-action=logout]');
-  await tools.get('#login-form');
+  await tools.get('#employee-login-form');
 }
 
 module.exports = { verifyEmployee, verifyReloadedOrder, verifyDesktopOrder };

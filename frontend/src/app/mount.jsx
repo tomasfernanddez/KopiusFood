@@ -30,7 +30,7 @@ const adminActions = new Set(['order-form', 'cancel-order', 'pending', 'reopen',
 const adminForms = new Set(['schedule-form', 'catering-form', 'reminder-form']);
 const store = createStore(endSession);
 const { getState, refresh, clear, commit, changeMyOrder, changeEmployeeOrder, readMyNotices } = store;
-const authForms = new Set(['login-form', 'register-form', 'forgot-form', 'verify-form', 'reset-form']);
+const authForms = new Set(['employee-login-form', 'login-form', 'forgot-form', 'reset-form']);
 let ui = createViewState(getState());
 const getUi = () => ui;
 const toggleTheme = createTheme(render);
@@ -107,7 +107,7 @@ function finish(message, reloadDraft = false) {
   const action = focused?.dataset.action;
   const counterpart = action && [...app.querySelectorAll('[data-action]')].find(button => button.dataset.action === action && button.dataset.id === focused.dataset.id && button.dataset.day === focused.dataset.day);
   const orderSummary = reloadDraft && ui.page === 'mine' && app.querySelector('[data-action=edit-mine]');
-  (counterpart || orderSummary || document.getElementById('main') || app.querySelector('[name=login]'))?.focus({
+  (counterpart || orderSummary || document.getElementById('main') || app.querySelector('.login-content input[name=email]'))?.focus({
     preventScroll: true
   });
   if (message) notifyUser(message);
@@ -163,7 +163,7 @@ const actions = Object.assign({
   mobile: () => toggleNavigation(!ui.mobile),
   'auth-screen': button => {
     const { mode } = button.dataset;
-    history.replaceState(null, '', mode === 'login' ? location.pathname : '#' + mode);
+    history.replaceState(null, '', mode === 'employee-login' ? location.pathname : '#' + mode);
     authError = '';
     authMessage = '';
     render();
@@ -192,15 +192,15 @@ async function submitAuth(mode, data) {
   const { token } = readAuthRoute(location.hash);
   const result = await api('auth/' + mode, { method: 'POST', data: { ...data, token } });
 
-  if (mode === 'login') {
+  if (mode === 'login' || mode === 'employee-login') {
     await refresh();
     ui = createViewState(getState());
     history.replaceState(null, '', result.account.role === 'admin' ? '#dashboard' : '#mine');
   } else {
-    if (mode === 'reset' || mode === 'verify') {
+    if (mode === 'reset') {
       clear();
       ui = createViewState(getState());
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, '', '#admin');
     }
     authMessage = result.message;
   }

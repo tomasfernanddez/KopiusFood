@@ -1,29 +1,16 @@
-async function register(tools, profile) {
-  await tools.click('[data-mode=register]');
-  await tools.submit('#register-form', { ...profile, email: 'juan@example.com' });
-  await tools.text('#login-error', '@kopiustech.com');
-  await tools.submit('#register-form', profile);
-  await tools.text('[role=status]', 'Revisá tu correo');
+async function rejectEmployeeEmail(tools, adminEmail) {
+  await tools.submit('#employee-login-form', { email: 'juan@example.com' });
+  await tools.text('#login-error', 'dominio autorizado');
+  await tools.submit('#employee-login-form', { email: adminEmail });
+  await tools.text('#login-error', 'acceso de Administración');
 }
 
-async function verify(tools, password) {
-  await tools.text('h1', 'Confirmá tu cuenta');
-  await tools.submit('#verify-form', { password });
-  await tools.text('[role=status]', 'Correo confirmado');
+async function editEmployeeDomains(tools) {
+  await tools.nav('settings');
+  await tools.get('#employee-domains-form [name=domains]');
+  await tools.submit('#employee-domains-form', { domains: 'kopiustech.com\nusa.example.com' });
+  await tools.text('#main [role=status]', 'Dominios guardados');
+  await tools.nav('dashboard');
 }
 
-async function forgot(tools, email) {
-  await tools.click('[data-mode=forgot]');
-  await tools.submit('#forgot-form', { email });
-  await tools.text('[role=status]', 'Si el correo tiene una cuenta');
-}
-
-async function reset(tools, email, password) {
-  await tools.text('h1', 'Elegí una contraseña nueva');
-  await tools.submit('#reset-form', { password });
-  await tools.text('[role=status]', 'Contraseña actualizada');
-  await tools.submit('#login-form', { email, password });
-  await tools.text('h1', 'Mi pedido');
-}
-
-module.exports = { register, verify, forgot, reset };
+module.exports = { rejectEmployeeEmail, editEmployeeDomains };

@@ -4,30 +4,23 @@ import { ThemeToggle } from '../../components/ThemeToggle.jsx';
 import { Field } from '../../components/form-fields.jsx';
 
 const screens = {
-  login: { title: 'Ingresá a Kopius Food', text: 'Elegí tu almuerzo o gestioná los pedidos de tu equipo.', action: 'Iniciar sesión' },
-  register: { title: 'Creá tu cuenta', text: 'Usá tu correo de Kopius para confirmar el registro.', action: 'Registrarme' },
+  'employee-login': { title: 'Ingresá a Kopius Food', text: 'Usá tu correo laboral para elegir tu almuerzo.', action: 'Iniciar sesión' },
+  admin: { title: 'Acceso de Administración', text: 'Ingresá con tu correo y contraseña.', action: 'Iniciar sesión' },
   forgot: { title: 'Recuperá tu contraseña', text: 'Te enviamos un enlace para elegir una contraseña nueva.', action: 'Enviar enlace' },
-  verify: { title: 'Confirmá tu cuenta', text: 'Ingresá la contraseña que elegiste al registrarte.', action: 'Confirmar cuenta' },
   reset: { title: 'Elegí una contraseña nueva', text: 'Después de guardarla, volvé a iniciar sesión.', action: 'Guardar contraseña' }
 };
 
 function AuthFields({ mode }) {
   return (
     <>
-      {mode === 'register' && (
-        <div className="form-grid">
-          <Field label="Nombre"><input name="first" required autoComplete="given-name" maxLength={100} /></Field>
-          <Field label="Apellido"><input name="last" required autoComplete="family-name" maxLength={100} /></Field>
-        </div>
-      )}
-      {['login', 'register', 'forgot'].includes(mode) && (
+      {mode !== 'reset' && (
         <Field label="Correo electrónico">
-          <input name="email" type="email" required autoComplete="email" placeholder={mode === 'register' ? 'nombre@kopiustech.com' : 'Tu correo electrónico'} />
+          <input name="email" type="email" required autoComplete="email" placeholder={mode === 'employee-login' ? 'nombre@kopiustech.com' : 'Tu correo electrónico'} />
         </Field>
       )}
-      {mode !== 'forgot' && (
+      {['admin', 'reset'].includes(mode) && (
         <Field label={mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}>
-          <input name="password" type="password" required autoComplete={['register', 'reset'].includes(mode) ? 'new-password' : 'current-password'} />
+          <input name="password" type="password" required autoComplete={mode === 'reset' ? 'new-password' : 'current-password'} />
         </Field>
       )}
     </>
@@ -48,20 +41,20 @@ function Login({ mode, error, message, loading }) {
           {loading ? <p role="status">Cargando tu sesión…</p> : (
             <>
               <p>{screen.text}</p>
-              <form id={mode + '-form'} key={mode}>
+              <form id={mode === 'admin' ? 'login-form' : mode + '-form'} key={mode}>
                 <AuthFields mode={mode} />
                 <p id="login-error" className="form-error" role="alert" hidden={!error}>{error}</p>
                 {message && <p role="status">{message}</p>}
                 <button className="btn primary wide">{screen.action}</button>
               </form>
               <div className="actions wrap">
-                {mode === 'login' ? (
-                  <>
-                    <ActionButton kind="quiet" action="auth-screen" data-mode="register">Crear cuenta</ActionButton>
-                    <ActionButton kind="quiet" action="auth-screen" data-mode="forgot">Olvidé mi contraseña</ActionButton>
-                  </>
+                {mode === 'employee-login' ? (
+                  <ActionButton kind="quiet" action="auth-screen" data-mode="admin">Acceso de Administración</ActionButton>
                 ) : (
-                  <ActionButton kind="quiet" action="auth-screen" data-mode="login">Volver al inicio de sesión</ActionButton>
+                  <>
+                    {mode === 'admin' && <ActionButton kind="quiet" action="auth-screen" data-mode="forgot">Olvidé mi contraseña</ActionButton>}
+                    <ActionButton kind="quiet" action="auth-screen" data-mode={mode === 'admin' ? 'employee-login' : 'admin'}>Volver al inicio de sesión</ActionButton>
+                  </>
                 )}
               </div>
             </>

@@ -3,13 +3,13 @@ const { HttpError, json, readJson } = require('../http.cjs');
 const { transaction } = require('../database.cjs');
 const { isPassword, hashPassword, checkPassword, randomToken, digest } = require('./passwords.cjs');
 const { createRateLimit } = require('./rate-limit.cjs');
+const { createDomainStore } = require('./domains.cjs');
 
 const COOKIE_NAME = 'kopius_session';
 const DAY = 86400000;
 const SESSION_TTL = 7 * DAY;
 const normalizeEmail = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
 const validEmail = value => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(value) && value.length <= 254;
-const corporateEmail = value => /^[^\s@]+@kopiustech\.com$/.test(value) && value.length <= 254;
 const publicAccount = ({ id, first, last, email, role }) => ({ id, first, last, email, role, active: true });
 
 async function seedAdmin(db, config) {
@@ -30,6 +30,8 @@ async function seedAdmin(db, config) {
 function createAuth(db, { sendMail, appUrl }) {
   const cookieFlags = '; Path=/; HttpOnly; SameSite=Lax' + (appUrl.protocol === 'https:' ? '; Secure' : '');
   const byEmail = db.prepare('SELECT * FROM accounts WHERE email = ?');
+  const domains = createDomainStore(db);
+  const insertEmployee = db.prepare("INSERT INTO accounts VALUES (?, ?, ?, ?, '', 'employee') ON CONFLICT(email) DO NOTHING");
   const deleteEmailTokens = db.prepare('DELETE FROM email_tokens WHERE email = ? AND purpose = ?');
   const limitIp = createRateLimit(60, 15 * 60000);
   const limitLogin = createRateLimit(10, 15 * 60000);
@@ -47,7 +49,8 @@ function createAuth(db, { sendMail, appUrl }) {
       JOIN accounts ON accounts.id = sessions.account_id
       WHERE sessions.digest = ? AND sessions.expires_at > ?
     `).get(digest(token), Date.now());
-    return account ? publicAccount(account) : null;
+    if (!account || (account.role === 'employee' && !domains.allows(account.email))) return null;
+    return publicAccount(account);
   }
 
   function sendSession(request, response, account) {
@@ -60,15 +63,16 @@ function createAuth(db, { sendMail, appUrl }) {
     });
   }
 
-  function issueEmailToken(email, purpose, profile = null) {
+  function issueResetToken(email) {
+    const purpose = 'reset';
     const token = randomToken();
     const key = digest(token);
-    const expiresAt = Date.now() + (purpose === 'verify' ? DAY : 30 * 60000);
+    const expiresAt = Date.now() + 30 * 60000;
     db.prepare('DELETE FROM email_tokens WHERE expires_at <= ?').run(Date.now());
-    db.prepare('INSERT INTO email_tokens VALUES (?, ?, ?, ?, ?)').run(key, email, purpose, profile, expiresAt);
+    db.prepare('INSERT INTO email_tokens VALUES (?, ?, ?, ?, ?)').run(key, email, purpose, null, expiresAt);
     const link = new URL('/', appUrl);
     link.hash = purpose + '=' + token;
-    const subject = purpose === 'verify' ? 'Confirmá tu correo de Kopius Food' : 'Restablecé tu contraseña de Kopius Food';
+    const subject = 'Restablecé tu contraseña de Kopius Food';
     return sendMail({ to: email, subject, text: subject + '\n\n' + link.href })
       .catch(error => {
         db.prepare('DELETE FROM email_tokens WHERE digest = ?').run(key);
@@ -92,61 +96,39 @@ function createAuth(db, { sendMail, appUrl }) {
     if (!isPassword(password)) throw new HttpError(400, 'Ingresá una contraseña.');
   }
 
-  function existingAccount() {
-    return new HttpError(409, 'Ya tenés una cuenta con este correo. Iniciá sesión o recuperá tu contraseña.');
-  }
-
   const routes = {
-    async register(data, email, request, response) {
-      if (!corporateEmail(email)) throw new HttpError(400, 'Registrate con un correo @kopiustech.com.');
-      const first = typeof data.first === 'string' ? data.first.trim() : '';
-      const last = typeof data.last === 'string' ? data.last.trim() : '';
-      if (!first || !last || first.length > 100 || last.length > 100) {
-        throw new HttpError(400, 'Ingresá tu nombre y apellido.');
+    'employee-login'(data, email, request, response) {
+      if (!validEmail(email) || !domains.allows(email)) {
+        throw new HttpError(403, 'Ingresá un correo de un dominio autorizado para empleados.');
       }
-      requirePassword(data.password);
-      if (byEmail.get(email)) throw existingAccount();
-      const passwordHash = await hashPassword(data.password);
-      try {
-        await issueEmailToken(email, 'verify', JSON.stringify({ first, last, passwordHash }));
-      } catch {
-        throw new HttpError(503, 'No se pudo enviar la confirmación. Probá de nuevo más tarde.');
+      let account = byEmail.get(email);
+      if (!account) {
+        const alias = email.split('@')[0];
+        const [first, ...last] = alias.split(/[._-]+/).filter(Boolean).map(part => part[0].toLocaleUpperCase('es-AR') + part.slice(1));
+        insertEmployee.run(randomUUID(), first || alias, last.join(' '), email);
+        account = byEmail.get(email);
       }
-      json(response, 202, { message: 'Revisá tu correo de Kopius para confirmar la cuenta.' });
-    },
-
-    async verify(data, email, request, response) {
-      requirePassword(data.password);
-      const entry = requireToken(data.token, 'verify');
-      const profile = JSON.parse(entry.profile);
-      if (!await checkPassword(data.password, profile.passwordHash)) {
-        throw new HttpError(400, 'Ingresá la contraseña que elegiste al registrarte.');
+      if (account?.role !== 'employee') {
+        throw new HttpError(403, 'Usá el acceso de Administración para esta cuenta.');
       }
-      transaction(db, () => {
-        requireToken(data.token, 'verify');
-        if (byEmail.get(entry.email)) throw existingAccount();
-        db.prepare('INSERT INTO accounts VALUES (?, ?, ?, ?, ?, ?)').run(
-          randomUUID(), profile.first, profile.last, entry.email, profile.passwordHash, 'employee'
-        );
-        deleteEmailTokens.run(entry.email, 'verify');
-      });
-      json(response, 200, { message: 'Correo confirmado. Ya podés iniciar sesión.' });
+      sendSession(request, response, account);
     },
 
     async login(data, email, request, response) {
       limitLogin(email + ':' + request.socket.remoteAddress);
       requirePassword(data.password);
-      const account = byEmail.get(email);
+      const candidate = byEmail.get(email);
+      const account = candidate?.role === 'admin' ? candidate : null;
       const matches = await checkPassword(data.password, account?.password_hash);
       if (!matches || !account || byEmail.get(email)?.password_hash !== account.password_hash) {
-        throw new HttpError(401, 'El correo o la contraseña son incorrectos. Si te registraste recién, confirmá tu correo primero.');
+        throw new HttpError(401, 'El correo o la contraseña de Administración son incorrectos.');
       }
       sendSession(request, response, account);
     },
 
     forgot(data, email, request, response) {
-      if (byEmail.get(email)) {
-        void issueEmailToken(email, 'reset').catch(() => console.error('No se pudo entregar un correo de recuperación.'));
+      if (byEmail.get(email)?.role === 'admin') {
+        void issueResetToken(email).catch(() => console.error('No se pudo entregar un correo de recuperación.'));
       }
       json(response, 202, { message: 'Si el correo tiene una cuenta, vas a recibir un enlace para recuperar tu contraseña.' });
     },
@@ -158,7 +140,7 @@ function createAuth(db, { sendMail, appUrl }) {
       transaction(db, () => {
         requireToken(data.token, 'reset');
         const account = byEmail.get(entry.email);
-        if (!account) throw new HttpError(400, 'El enlace ya no está disponible.');
+        if (account?.role !== 'admin') throw new HttpError(400, 'El enlace ya no está disponible.');
         db.prepare('UPDATE accounts SET password_hash = ? WHERE id = ?').run(passwordHash, account.id);
         db.prepare('DELETE FROM sessions WHERE account_id = ?').run(account.id);
         deleteEmailTokens.run(entry.email, 'reset');
@@ -177,13 +159,18 @@ function createAuth(db, { sendMail, appUrl }) {
     if (action === 'session' && request.method === 'GET') {
       return json(response, 200, { account: accountFor(request) });
     }
+    if (action === 'employee-domains' && ['GET', 'PUT'].includes(request.method)) {
+      if (accountFor(request)?.role !== 'admin') throw new HttpError(403, 'Solo Administración puede configurar los dominios.');
+      const allowed = request.method === 'PUT' ? domains.replace((await readJson(request)).domains) : domains.list();
+      return json(response, 200, { domains: allowed });
+    }
     if (request.method !== 'POST' || !Object.hasOwn(routes, action)) {
       throw new HttpError(404, 'Ruta no disponible.');
     }
     limitIp(request.socket.remoteAddress);
     const data = await readJson(request);
     const email = normalizeEmail(data.email);
-    if (action === 'forgot' || action === 'register') limitEmail(action + ':' + email);
+    if (action === 'forgot') limitEmail(action + ':' + email);
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
     await routes[action](data, email, request, response);
   }

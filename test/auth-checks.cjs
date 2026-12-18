@@ -36,32 +36,48 @@ async function authChecks() {
     const admin = client(fixture.url);
     const employee = client(fixture.url);
     const email = 'juan@kopiustech.com';
-    const profile = { first: 'Juan', last: 'Pérez', email, password: 'a', role: 'admin' };
     assert.equal((await employee('workspace')).status, 401);
-    for (const invalid of ['juan@gmail.com', 'juan@kopiustech.com.example', 'juan@sub.kopiustech.com', 'juan@otro@kopiustech.com']) {
-      assert.equal((await guest('auth/register', { ...profile, email: invalid })).status, 400);
+    for (const invalid of ['juan@gmail.com', 'juan@kopiustech.com.example', 'juan@sub.kopiustech.com', 'juan@otro@kopiustech.com', EMAIL_ADMIN.toUpperCase()]) {
+      assert.equal((await guest('auth/employee-login', { email: invalid })).status, 403);
     }
-    assert.equal((await guest('auth/register', profile, 'POST', { Origin: 'https://otro.example' })).status, 403);
-    assert.equal((await guest('auth/register', { ...profile, email: ' JUAN@KOPIUSTECH.COM ' })).status, 202);
-    assert.equal((await employee('auth/login', profile)).status, 401);
-    const verifyToken = tokenFrom(fixture.mailbox[0]);
-    assert.equal(fixture.mailbox[0].to, email);
-    assert.equal((await guest('auth/verify', { token: verifyToken, password: 'otro' })).status, 400);
-    assert.equal((await guest('auth/verify', { token: verifyToken, password: 'a' })).status, 200);
-    assert.equal((await guest('auth/verify', { token: verifyToken, password: 'a' })).status, 400);
-    const duplicate = await guest('auth/register', { ...profile, email: 'JUAN@KOPIUSTECH.COM' });
-    assert.equal(duplicate.status, 409);
-    assert.match(duplicate.data.message, /Ya tenés una cuenta/);
-    const login = await employee('auth/login', profile);
+    assert.equal((await guest('auth/employee-login', { email }, 'POST', { Origin: 'https://otro.example' })).status, 403);
+    assert.equal((await guest('auth/register', { email })).status, 404);
+    assert.equal((await guest('auth/verify', {})).status, 404);
+    const login = await employee('auth/employee-login', { email: ' JUAN@KOPIUSTECH.COM ', role: 'admin' });
+    assert.equal(login.status, 200);
     assert.equal(login.data.account.role, 'employee');
     assert.match(login.rawCookie, /HttpOnly; SameSite=Lax/);
     assert.equal('password_hash' in login.data.account, false);
     assert.equal((await employee('auth/session')).data.account.email, email);
     assert.equal((await employee('workspace', { state: {} }, 'PUT')).status, 403);
+    assert.equal((await guest('auth/employee-domains')).status, 403);
+    assert.equal((await employee('auth/employee-domains', { domains: [] }, 'PUT')).status, 403);
+    assert.equal(fixture.mailbox.length, 0);
+
+    const previous = client(fixture.url);
+    fixture.db.prepare('INSERT INTO accounts VALUES (?, ?, ?, ?, ?, ?)').run(
+      'empleado-existente', 'Nombre', 'Anterior', 'anterior@kopiustech.com', await hashPassword('clave anterior'), 'employee'
+    );
+    assert.equal((await previous('auth/login', { email: 'anterior@kopiustech.com', password: 'clave anterior' })).status, 401);
+    const existing = await previous('auth/employee-login', { email: 'anterior@kopiustech.com' });
+    assert.equal(existing.data.account.id, 'empleado-existente');
+    assert.equal(existing.data.account.last, 'Anterior');
 
     await seedAdmin(fixture.db, { adminEmail: 'otro@kopiustech.com', adminPassword: 'irrelevante' });
     assert.equal(fixture.db.prepare("SELECT count(*) AS total FROM accounts WHERE role = 'admin'").get().total, 1);
     assert.equal((await admin('auth/login', { email: EMAIL_ADMIN, password: PASSWORD_ADMIN })).data.account.role, 'admin');
+    assert.deepEqual((await admin('auth/employee-domains')).data.domains, ['kopiustech.com']);
+    const setDomains = domains => admin('auth/employee-domains', { domains }, 'PUT');
+    assert.equal((await setDomains(['*.kopiustech.com'])).status, 400);
+    assert.deepEqual((await setDomains(['@KOPIUSTECH.COM', ' usa.example.com ', 'usa.example.com'])).data.domains, ['kopiustech.com', 'usa.example.com']);
+    const external = client(fixture.url);
+    assert.equal((await external('auth/employee-login', { email: 'ana@usa.example.com' })).status, 200);
+    assert.equal((await setDomains([])).status, 200);
+    assert.equal((await employee('workspace')).status, 401);
+    assert.equal((await external('workspace')).status, 401);
+    assert.equal((await guest('auth/employee-login', { email })).status, 403);
+    assert.deepEqual((await setDomains(['kopiustech.com'])).data.domains, ['kopiustech.com']);
+    assert.equal((await employee('auth/employee-login', { email })).data.account.id, login.data.account.id);
     const adminView = { ...(await admin('workspace')).data, accountId: 'admin' };
     assert.equal((await employee('workspace/my-order', { accountId: 'admin', day: DELIVERY_DAY, dish: 'd1' })).status, 409);
     const accountId = login.data.account.id;
@@ -166,26 +182,22 @@ async function authChecks() {
     }
 
     const unknown = await guest('auth/forgot', { email: 'desconocido@kopiustech.com' });
-    const known = await guest('auth/forgot', { email });
+    assert.deepEqual((await guest('auth/forgot', { email })).data, unknown.data);
+    assert.equal(fixture.mailbox.length, 0);
+    const known = await guest('auth/forgot', { email: EMAIL_ADMIN });
     assert.deepEqual(known.data, unknown.data);
-    assert.equal(fixture.mailbox.length, 2);
-    const resetToken = tokenFrom(fixture.mailbox[1]);
-    const expired = await guest('auth/forgot', { email });
-    assert.equal(expired.status, 202);
-    const expiredToken = tokenFrom(fixture.mailbox[2]);
+    const resetToken = tokenFrom(fixture.mailbox[0]);
+    assert.equal((await guest('auth/forgot', { email: EMAIL_ADMIN })).status, 202);
+    const expiredToken = tokenFrom(fixture.mailbox[1]);
     fixture.db.prepare('UPDATE email_tokens SET expires_at = 0 WHERE rowid = (SELECT max(rowid) FROM email_tokens)').run();
     assert.equal((await guest('auth/reset', { token: expiredToken, password: 'b' })).status, 400);
     assert.equal((await guest('auth/reset', { token: resetToken, password: 'b' })).status, 200);
     assert.equal((await guest('auth/reset', { token: resetToken, password: 'c' })).status, 400);
-    assert.equal((await employee('auth/session')).data.account, null);
-    assert.equal((await employee('auth/login', profile)).status, 401);
-    assert.equal((await employee('auth/login', { ...profile, password: 'b' })).status, 200);
-    const storedHash = fixture.db.prepare('SELECT password_hash FROM accounts WHERE email = ?').get(email).password_hash;
-    assert.notEqual(storedHash, 'b');
-    assert.notEqual(storedHash, await hashPassword('b'));
+    assert.equal((await admin('auth/session')).data.account, null);
+    assert.equal((await admin('auth/login', { email: EMAIL_ADMIN, password: 'b' })).data.account.role, 'admin');
     assert.equal((await employee('auth/logout', {})).status, 200);
     assert.equal((await employee('workspace')).status, 401);
-    console.log('✓ Registro corporativo, confirmación, recuperación, sesiones y permisos del servidor');
+    console.log('✓ Acceso de empleados, dominios autorizados, recuperación de Administración y sesiones');
     console.log('✓ Pedidos compartidos, filtros por usuario y conflictos de edición');
   } finally {
     await fixture.stop();
@@ -195,6 +207,7 @@ async function authChecks() {
   try {
     const registered = reopened.prepare("SELECT role FROM accounts WHERE email = 'juan@kopiustech.com'").get();
     assert.equal(registered.role, 'employee');
+    assert.equal(reopened.prepare('SELECT domains FROM employee_domain_config WHERE id = 1').get().domains, '["kopiustech.com"]');
     const state = JSON.parse(reopened.prepare('SELECT state FROM workspace WHERE id = 1').get().state);
     assert.equal(state.orders.length, 3);
     assert.equal(state.orders[0].details, 'Cambio administrativo');

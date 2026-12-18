@@ -14,7 +14,7 @@ async function verifyDashboard(tools) {
 
 async function verifyDashboardStates(tools, admin, employee) {
   await tools.click('[data-action=logout]');
-  await tools.submit('#login-form', admin);
+  await tools.adminSignIn(admin);
   await tools.text('h1', 'Dashboard');
   const date = await tools.get('[data-control=adminDay]');
   const setDate = value => {
@@ -64,7 +64,7 @@ async function verifyDashboardStates(tools, admin, employee) {
     !document.querySelector('#modal-error')?.hidden && document.querySelector('#modal-error')?.textContent);
   if (document.querySelector('#dialog').open) throw new Error(document.querySelector('#modal-error').textContent);
   await tools.click('[data-action=logout]');
-  await tools.submit('#login-form', employee);
+  await tools.submit('#employee-login-form', employee);
   await tools.text('#main .callout', 'La jornada no está habilitada.');
   await tools.text('.order-current', 'Pedido cancelado');
   if (document.querySelector('.dish-card, [data-action=review]')) throw new Error('Se muestra el menú sin fechas habilitadas.');

@@ -96,22 +96,33 @@ function createAuth(db, { sendMail, appUrl }) {
     if (!isPassword(password)) throw new HttpError(400, 'Ingresá una contraseña.');
   }
 
+  function signInEmployee(email, request, response) {
+    if (!validEmail(email) || !domains.allows(email)) {
+      throw new HttpError(403, 'Ingresá un correo de un dominio autorizado para empleados.');
+    }
+    let account = byEmail.get(email);
+    if (!account) {
+      const alias = email.split('@')[0];
+      const [first, ...last] = alias.split(/[._-]+/).filter(Boolean).map(part => part[0].toLocaleUpperCase('es-AR') + part.slice(1));
+      insertEmployee.run(randomUUID(), first || alias, last.join(' '), email);
+      account = byEmail.get(email);
+    }
+    if (account?.role !== 'employee') {
+      throw new HttpError(403, 'Esta cuenta requiere contraseña.');
+    }
+    sendSession(request, response, account);
+  }
+
   const routes = {
+    start(data, email, request, response) {
+      if (byEmail.get(email)?.role === 'admin') {
+        return json(response, 200, { next: 'password', email });
+      }
+      return signInEmployee(email, request, response);
+    },
+
     'employee-login'(data, email, request, response) {
-      if (!validEmail(email) || !domains.allows(email)) {
-        throw new HttpError(403, 'Ingresá un correo de un dominio autorizado para empleados.');
-      }
-      let account = byEmail.get(email);
-      if (!account) {
-        const alias = email.split('@')[0];
-        const [first, ...last] = alias.split(/[._-]+/).filter(Boolean).map(part => part[0].toLocaleUpperCase('es-AR') + part.slice(1));
-        insertEmployee.run(randomUUID(), first || alias, last.join(' '), email);
-        account = byEmail.get(email);
-      }
-      if (account?.role !== 'employee') {
-        throw new HttpError(403, 'Usá el acceso de Administración para esta cuenta.');
-      }
-      sendSession(request, response, account);
+      return signInEmployee(email, request, response);
     },
 
     async login(data, email, request, response) {

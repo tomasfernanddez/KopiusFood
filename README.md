@@ -18,9 +18,9 @@ Abrí **http://127.0.0.1:4173**. Para editar el frontend con recarga automática
 
 ## Acceso de empleados y Administración
 
-- El empleado entra con su correo laboral. La app crea su cuenta en el primer ingreso y reutiliza la misma cuenta y los mismos pedidos en los siguientes. El acceso de empleados no requiere contraseña ni envío de correo.
+- Todos empiezan en la misma pantalla, con su correo laboral. El empleado entra directo a **Mi pedido**. La app crea su cuenta en el primer ingreso y reutiliza la misma cuenta y los mismos pedidos en los siguientes. El acceso de empleados no requiere contraseña ni envío de correo.
 - En **Configuración**, Administración puede editar los dominios autorizados. La lista inicial contiene `kopiustech.com`. Se compara el dominio completo, y una lista vacía bloquea el acceso de empleados.
-- **Acceso de Administración** mantiene el correo y la contraseña. Solo ese acceso permite ingresar con la cuenta administradora. **Olvidé mi contraseña** conserva el enlace de recuperación de 30 minutos.
+- Cuando el servidor reconoce el correo administrador, la misma pantalla pide la contraseña antes de abrir la sesión. **Olvidé mi contraseña** conserva el enlace de recuperación de 30 minutos.
 - El acceso de empleados valida el dominio declarado. Cualquier persona con acceso a la app podría ingresar con el correo de otro empleado. Usá este flujo provisional en un entorno interno controlado.
 
 ### Correo local y correo real

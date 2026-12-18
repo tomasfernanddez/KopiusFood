@@ -69,8 +69,8 @@ function browserTools() {
   }
 
   async function adminSignIn(account) {
-    await click('[data-mode=admin]');
-    await submit('#login-form', account);
+    await submit('#employee-login-form', { email: account.email });
+    await submit('#login-form', { password: account.password });
     await text('h1', 'Dashboard');
   }
 

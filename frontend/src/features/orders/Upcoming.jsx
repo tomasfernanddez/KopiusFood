@@ -10,7 +10,6 @@ import { findOrder } from '../../domain/order-queries.js';
 function Upcoming({
   state,
   actor,
-  ui,
   at
 }) {
   const today = dateOf(at);

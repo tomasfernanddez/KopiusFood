@@ -5,7 +5,6 @@ import { addDays, dayOfWeek } from '../../domain/dates.js';
 import { getDeliveryPlan } from '../../domain/delivery-plans.js';
 function Calendar({
   state,
-  actor,
   ui,
   at
 }) {

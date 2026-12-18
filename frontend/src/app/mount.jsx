@@ -9,7 +9,7 @@ import { api } from './api.js';
 import { readAuthRoute } from '../features/session/route.js';
 import { createTheme } from './theme.js';
 import { currentTime, isValidDate } from '../domain/dates.js';
-import { listPersonalOrderDates } from '../domain/delivery-plans.js';
+import { listDeliveryDates, listPersonalOrderDates } from '../domain/delivery-plans.js';
 import { findEmployee, requireActor } from '../domain/employees.js';
 import { fail } from '../domain/errors.js';
 import { createCalendarHandlers } from '../features/calendar/handlers.jsx';

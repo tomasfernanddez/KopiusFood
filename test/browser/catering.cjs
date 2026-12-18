@@ -8,7 +8,7 @@ async function verifyCatering(tools) {
   await tools.click('input[name=dish][value=pastel]');
   await tools.click('[data-action=review]');
   await tools.text('#dialog', 'Revisá tu pedido');
-  await tools.setTestTime('2026-11-23', '13:01');
+  await tools.setTestTime('2026-11-23', '13:00');
   await tools.submit('#modal-form', {});
   await tools.text('#modal-error', 'La hora límite ya pasó.');
   await tools.click('#dialog [data-action=dismiss]');
@@ -82,6 +82,8 @@ async function verifyCatering(tools) {
   await tools.click('#dialog [data-action=dismiss]');
   await tools.click('[data-action=xlsx]');
   await tools.click('.shipment-panel [data-action=send]');
+  await tools.text('#dialog', 'Milanesa de pollo a la napolitana con puré de papas');
+  await tools.text('#dialog .dialog-foot .primary', 'Confirmar envío simulado');
   await tools.submit('#modal-form', {});
   await tools.waitFor(() => !document.querySelector('#dialog').open);
   await tools.click('.shipment-panel [data-page=shipments]');

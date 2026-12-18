@@ -51,6 +51,36 @@ async function run() {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   }
 
+  async function openLoginPage(url) {
+    let navigation = await cdp.send('Page.navigate', { url });
+    // Retry only an aborted initial GET, before any browser assertions or writes.
+    if (navigation.errorText === 'net::ERR_ABORTED' && !navigation.isDownload) {
+      console.warn('Chrome aborted the initial login navigation; retrying once.');
+      navigation = await cdp.send('Page.navigate', { url });
+    }
+    if (navigation.errorText || navigation.isDownload) {
+      throw new Error('Unable to navigate to the login page: ' + (navigation.isDownload ? 'unexpected download' : navigation.errorText));
+    }
+
+    const expectedUrl = new URL(url).href;
+    let page;
+    try {
+      await waitFor(async () => {
+        const snapshot = await cdp.send('Runtime.evaluate', {
+          expression: '({ url: location.href, readyState: document.readyState, loginReady: !!document.querySelector("#employee-login-form") })',
+          returnByValue: true
+        }).catch(error => {
+          if (/Cannot find (?:default )?context|Execution context was destroyed/i.test(error.message)) return null;
+          throw error;
+        });
+        page = snapshot?.result.value ?? page;
+        return page?.url === expectedUrl && page.loginReady;
+      }, 20000);
+    } catch (cause) {
+      throw new Error('The login page did not become ready: ' + JSON.stringify({ expectedUrl, page, errors: cdp.browserErrors }), { cause });
+    }
+  }
+
   try {
     assert.deepEqual(await fetch(fixture.url + '/api/health').then(response => response.json()), { status: 'ok' });
     for (const name of ['milanesa', 'pastas', 'salteado', 'carnes', 'tortilla', 'empanadas', 'ensaladas', 'sanguches', 'wraps', 'tartas']) {
@@ -72,10 +102,10 @@ async function run() {
     fixture.db.prepare('INSERT INTO accounts VALUES (?, ?, ?, ?, ?, ?)').run(
       'employee-test', 'Juan', 'Pérez', employee.email, '', 'employee'
     );
-    await cdp.send('Page.navigate', { url: fixture.url });
+    await openLoginPage(fixture.url);
     await evaluate(rejectEmployeeEmail, EMAIL_ADMIN);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: false });
-    await evaluate(verifyEmployee, employee);
+    await evaluate(verifyEmployee, employee, DELIVERY_DAY);
     await cdp.send('Page.navigate', { url: fixture.url + '/?recarga=1#mine' });
     await waitFor(async () => {
       try {
@@ -131,7 +161,7 @@ async function run() {
     await evaluate(verifySavedSelection, employeeLogin);
     await evaluate(verifyDashboardStates, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN }, employeeLogin);
 
-    assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar en el navegador');
+    assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar o errores de consola en el navegador');
     const xlsx = path.join(downloads, 'Pedidos_Kopius_' + DELIVERY_DAY + '.xlsx');
     const txt = path.join(downloads, 'Pedidos_Kopius_' + DELIVERY_DAY + '.txt');
     await waitFor(() => existsSync(xlsx) && existsSync(txt), 6000);

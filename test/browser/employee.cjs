@@ -1,4 +1,4 @@
-async function verifyEmployee(tools, account) {
+async function verifyEmployee(tools, account, deliveryDay) {
   await tools.get('#employee-login-form');
   if (document.querySelector('.login-layout img:not(.brand-logo):not(.brand-logo-dark), .login-art')) {
     throw new Error('El login muestra una foto de comida.');
@@ -10,9 +10,10 @@ async function verifyEmployee(tools, account) {
   }
   location.hash = '#dashboard';
   await tools.text('h1', 'Mi pedido');
+  await tools.selectUpcomingDay(deliveryDay);
   await tools.waitFor(() => document.querySelectorAll('.dish-card').length === 47);
   const day = await tools.get('[data-control=myDay]');
-  if (day.value !== '2026-11-24' || document.querySelector('.my-date').textContent.includes('Hoy')) throw new Error('La fecha futura no debe decir Hoy.');
+  if (day.value !== deliveryDay || document.querySelector('.my-date').textContent.includes('Hoy')) throw new Error('La fecha futura no debe decir Hoy.');
   await tools.waitFor(() => {
     const photos = [...document.querySelectorAll('.category-picker img')];
     return photos.length === 10 && photos.every(photo => photo.naturalWidth > 0);
@@ -74,11 +75,7 @@ async function verifyDesktopOrder(tools) {
   const original = field.value;
   const future = [...field.options].find(option => option.value > original && !option.textContent.includes('cerrada'));
   if (!future) throw new Error('Falta una fecha futura habilitada.');
-  const selectDay = value => {
-    field.value = value;
-    field.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  selectDay(future.value);
+  await tools.selectUpcomingDay(future.value);
   await tools.click('input[name=dish][value=tarta-calabaza]');
   await tools.click('[data-action=review]');
   await tools.text('#dialog', 'Tarta de calabaza');
@@ -95,7 +92,25 @@ async function verifyDesktopOrder(tools) {
   await tools.click('[data-action=cancel-mine]');
   await tools.submit('#modal-form', {});
   await tools.text('.my-date', 'Cancelado');
-  selectDay(original);
+  const currentDay = await tools.get('[data-control=myDay]');
+  currentDay.value = original;
+  currentDay.dispatchEvent(new Event('change', { bubbles: true }));
+  await tools.click('[data-action=edit-mine]');
+  const details = await tools.get('#details');
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(details, 'Rejected at cutoff');
+  details.dispatchEvent(new Event('input', { bubbles: true }));
+  await tools.click('[data-action=review]');
+  await tools.text('#dialog', 'Rejected at cutoff');
+  await tools.setTestTime('2026-11-23', '13:00');
+  await tools.submit('#modal-form', {});
+  await tools.text('#modal-error', 'La hora límite ya pasó.');
+  await tools.click('#dialog [data-action=dismiss]');
+  await tools.text('.callout', 'La hora límite ya pasó.');
+  await tools.text('.order-current', 'Sin sal & <picante>');
+  if (document.querySelector('.order-editor, [data-action=edit-mine], [data-action=cancel-mine]')) {
+    throw new Error('An employee can still change a personal order at cutoff.');
+  }
+  await tools.setTestTime('2026-11-23', '09:00');
   await tools.nav('history');
   await tools.text('tbody', 'Milanesa de pollo a la napolitana con papas al horno');
   await tools.text('tbody', 'Sin sal & <picante>');

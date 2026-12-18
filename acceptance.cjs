@@ -51,6 +51,31 @@ async function run() {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   }
 
+  async function openLoginPage(url) {
+    const navigation = await cdp.send('Page.navigate', { url });
+    if (navigation.errorText || navigation.isDownload) {
+      throw new Error('Unable to navigate to the login page: ' + (navigation.errorText || 'unexpected download'));
+    }
+
+    const expectedUrl = new URL(url).href;
+    let page;
+    try {
+      await waitFor(async () => {
+        const snapshot = await cdp.send('Runtime.evaluate', {
+          expression: '({ url: location.href, readyState: document.readyState, loginReady: !!document.querySelector("#employee-login-form") })',
+          returnByValue: true
+        }).catch(error => {
+          if (/Cannot find (?:default )?context|Execution context was destroyed/i.test(error.message)) return null;
+          throw error;
+        });
+        page = snapshot?.result.value ?? page;
+        return page?.url === expectedUrl && page.loginReady;
+      }, 20000);
+    } catch (cause) {
+      throw new Error('The login page did not become ready: ' + JSON.stringify({ expectedUrl, page, errors: cdp.browserErrors }), { cause });
+    }
+  }
+
   try {
     assert.deepEqual(await fetch(fixture.url + '/api/health').then(response => response.json()), { status: 'ok' });
     for (const name of ['milanesa', 'pastas', 'salteado', 'carnes', 'tortilla', 'empanadas', 'ensaladas', 'sanguches', 'wraps', 'tartas']) {
@@ -72,7 +97,7 @@ async function run() {
     fixture.db.prepare('INSERT INTO accounts VALUES (?, ?, ?, ?, ?, ?)').run(
       'employee-test', 'Juan', 'Pérez', employee.email, '', 'employee'
     );
-    await cdp.send('Page.navigate', { url: fixture.url });
+    await openLoginPage(fixture.url);
     await evaluate(rejectEmployeeEmail, EMAIL_ADMIN);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: false });
     await evaluate(verifyEmployee, employee, DELIVERY_DAY);

@@ -7,7 +7,6 @@ import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { latestShipment, shipmentStatus } from '../../domain/catering.js';
 function Shipments({
   state,
-  actor,
   ui
 }) {
   const sends = state.sends.map((e, i) => ({

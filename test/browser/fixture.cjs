@@ -43,6 +43,22 @@ function browserTools() {
     await click('.sidebar [data-page=' + page + ']');
   }
 
+  async function selectUpcomingDay(day) {
+    await nav('upcoming');
+    const button = await get('[data-action=select-day][data-day="' + day + '"]');
+    if (button.disabled || button.textContent.trim() !== 'Elegir plato') {
+      throw new Error('Expected an enabled upcoming date open for orders: ' + day);
+    }
+    await waitFor(() => !document.querySelector('#toast .visible'));
+    await click('[data-action=select-day][data-day="' + day + '"]');
+    await waitFor(() => {
+      const toast = document.querySelector('#toast .visible');
+      if (toast) throw new Error('Selecting an upcoming date showed a toast: ' + toast.textContent);
+      return location.hash === '#mine' && document.querySelector('h1')?.textContent === 'Mi pedido' &&
+        document.querySelector('[data-control=myDay]')?.value === day;
+    });
+  }
+
   async function setTestTime(day, time) {
     const at = Date.parse(day + 'T' + time + ':00-03:00');
     const response = await fetch('/__test__/time?at=' + at, { method: 'POST' });
@@ -74,7 +90,7 @@ function browserTools() {
     await text('h1', 'Dashboard');
   }
 
-  return { adminSignIn, waitFor, get, click, fill, submit, text, nav, setTestTime, waitForWorkspaceRefresh };
+  return { adminSignIn, waitFor, get, click, fill, submit, text, nav, selectUpcomingDay, setTestTime, waitForWorkspaceRefresh };
 }
 
 module.exports = { browserTools };

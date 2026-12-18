@@ -8,7 +8,6 @@ import { StatusBadge } from '../../components/StatusBadge.jsx';
 import { dateOf } from '../../domain/dates.js';
 function Menu({
   state,
-  actor,
   ui,
   at
 }) {

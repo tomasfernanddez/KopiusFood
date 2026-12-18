@@ -14,7 +14,7 @@ Completá en `.env` los valores de **ADMIN_EMAIL** y **ADMIN_PASSWORD**. Son las
     npm run build
     npm start
 
-Abrí **http://127.0.0.1:4173**. Para editar el frontend con recarga automática, ejecutá **npm run dev** en otra terminal y abrí la dirección que indique Vite. El backend debe seguir corriendo. Al cambiar **PORT**, actualizá **APP_URL** y el puerto de la terminal donde corre Vite.
+Abrí **http://127.0.0.1:4173**. Para editar el frontend con recarga automática, ejecutá **npm run dev** en otra terminal y abrí la dirección que indique Vite. El backend debe seguir corriendo. Al cambiar **PORT**, actualizá **APP_URL** y definí el mismo puerto en la terminal de Vite antes de iniciar el frontend (por ejemplo, `$env:PORT = "4180"`).
 
 ## Acceso de empleados y Administración
 
@@ -32,9 +32,9 @@ Para entregar mensajes a los buzones, configurá **MAIL_MODE=resend**, **RESEND_
 ## Probar pedidos
 
 1. Ingresá como administrador y seleccioná una fecha de entrega habilitada. El plazo inicial vence a las **13:00 del día anterior**, hora de Buenos Aires. La aplicación usa la hora real.
-2. Ingresá con un correo de empleado de un dominio autorizado. En **Mi pedido**, elegí un plato y completá sus opciones obligatorias, si corresponde. Podés agregar una aclaración, revisar el nombre completo y confirmar. Al editar, se cargan las opciones guardadas. En **Mi pedido**, ambos roles pueden crear, editar y cancelar antes del cierre; luego solo pueden consultar.
+2. Ingresá con un correo de empleado de un dominio autorizado. En **Próximos pedidos**, seleccioná una fecha futura habilitada que todavía admita pedidos. En **Mi pedido**, elegí un plato y completá sus opciones obligatorias, si corresponde. Podés agregar una aclaración, revisar el nombre completo y confirmar. Al editar, se cargan las opciones guardadas. En **Mi pedido**, ambos roles pueden crear, editar y cancelar antes del cierre; luego solo pueden consultar.
 3. Volvé al perfil administrador. En **Pedidos**, el pedido del empleado ya aparece incluso desde otro navegador. Podés revisar pendientes y gestionar pedidos, incluido el propio, aunque haya pasado el cierre. En **Menú**, seleccioná una categoría y elegí **Editar categoría** para cambiar su nombre o foto sin perder sus platos.
-4. En **Catering**, revisá el texto y descargá el TXT o el XLSX. **Historial de envíos** conserva las versiones que se registraron.
+4. En **Enviar pedido**, revisá el listado, descargá el XLSX y seleccioná **Confirmar envío simulado** en la ventana de revisión. Verificá que la planilla incluya el plato con sus opciones y que el envío figure en **Historial de envíos**.
 
 ## Datos
 
@@ -44,10 +44,11 @@ La contraseña de Administración se almacena con **scrypt**. La sesión usa una
 
 ## Pruebas
 
+    npm run lint
     npm run test:model
     npm test
 
-El primer comando ejecuta las reglas y los flujos HTTP de cuentas y pedidos. El segundo también compila la app y prueba el circuito en Chrome o Edge. Para indicar otra instalación, usá **KOPIUS_BROWSER**. Las pruebas crean una base aislada y capturan los correos en memoria.
+El lint revisa las referencias y variables en el backend y el frontend. `npm run test:model` ejecuta las reglas y los flujos HTTP de cuentas y pedidos. `npm test` también compila la app y prueba el circuito en Chromium, con vistas de escritorio y móvil. Para indicar otra instalación, usá **KOPIUS_BROWSER**. Las pruebas crean una base aislada, controlan el reloj y capturan los correos en memoria. GitHub Actions ejecuta estos controles en los pull requests con una versión fija de Chrome for Testing.
 
 ## Dónde modificar cada parte
 

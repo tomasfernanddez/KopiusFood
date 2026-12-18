@@ -23,6 +23,9 @@ function connect(browser) {
       if (message.method === 'Runtime.exceptionThrown') {
         browserErrors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
       }
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        browserErrors.push(message.params.args.map(arg => arg.description ?? arg.value).join(' '));
+      }
       const pending = outstanding.get(message.id);
       if (!pending) continue;
       outstanding.delete(message.id);

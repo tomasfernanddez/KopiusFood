@@ -11,6 +11,7 @@ async function verifyAdministration(tools, account) {
   await tools.waitFor(() => document.activeElement.id === 'main');
   await tools.nav('orders');
   await tools.text('tbody', 'Juan Pérez');
+  await tools.text('tbody', 'Milanesa de pollo a la napolitana con papas al horno');
   await tools.nav('menu');
   await tools.waitFor(() => document.querySelectorAll('.category-picker img').length === 10);
   await tools.click('.category-picker [data-category=Wraps]');

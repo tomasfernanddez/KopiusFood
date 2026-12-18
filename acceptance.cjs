@@ -75,7 +75,7 @@ async function run() {
     await cdp.send('Page.navigate', { url: fixture.url });
     await evaluate(rejectEmployeeEmail, EMAIL_ADMIN);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 760, deviceScaleFactor: 1, mobile: false });
-    await evaluate(verifyEmployee, employee);
+    await evaluate(verifyEmployee, employee, DELIVERY_DAY);
     await cdp.send('Page.navigate', { url: fixture.url + '/?recarga=1#mine' });
     await waitFor(async () => {
       try {
@@ -131,7 +131,7 @@ async function run() {
     await evaluate(verifySavedSelection, employeeLogin);
     await evaluate(verifyDashboardStates, { email: EMAIL_ADMIN, password: PASSWORD_ADMIN }, employeeLogin);
 
-    assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar en el navegador');
+    assert.deepEqual(cdp.browserErrors, [], 'Excepciones sin capturar o errores de consola en el navegador');
     const xlsx = path.join(downloads, 'Pedidos_Kopius_' + DELIVERY_DAY + '.xlsx');
     const txt = path.join(downloads, 'Pedidos_Kopius_' + DELIVERY_DAY + '.txt');
     await waitFor(() => existsSync(xlsx) && existsSync(txt), 6000);
